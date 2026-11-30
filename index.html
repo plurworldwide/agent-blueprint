@@ -6,350 +6,436 @@
 <title>Agent Blueprint</title>
 <style>
   :root {
-    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66;
-    --line: #dcdcd6; --accent: #2f5bd3; --accent-ink: #ffffff; --done: #24683f; --warn: #d08a00;
+    --bg: #ffffff; --panel: #ffffff; --sunk: #f6f6f3; --ink: #1d1d1b; --muted: #5d5d58;
+    --line: #e3e3dd; --line-strong: #c9c9c2; --accent: #2c52c2; --accent-soft: #eef2fc; --accent-ink: #ffffff;
+    --done: #22633c; --done-soft: #ebf5ef; --warn: #7d5300; --warn-soft: #fff5e0; --bad: #a12626; --bad-soft: #fdeeee;
+    --r: 6px; --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
-  header.topbar {
-    display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
-    padding: .75rem 1.25rem; background: var(--panel); border-bottom: 1px solid var(--line);
-  }
-  .brand { font-weight: 700; font-size: 1.1rem; margin-right: auto; }
-  .tool-status { font-size: .9rem; color: var(--muted); }
-  button {
-    font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel);
-    color: var(--ink); padding: .4rem .8rem; border-radius: 6px;
-  }
-  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  button:disabled { opacity: .5; cursor: not-allowed; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-
-  nav.stepper ol { display: flex; gap: .5rem; list-style: none; margin: 0; padding: .75rem 1.25rem; border-bottom: 1px solid var(--line); background: var(--panel); }
-  nav.stepper button { display: flex; align-items: center; gap: .4rem; }
-  nav.stepper button[aria-current="step"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-  nav.stepper .num { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1px solid currentColor; font-size: .8rem; }
-  nav.stepper .sep { align-self: center; color: var(--muted); }
-
-  main { max-width: 52rem; margin: 2rem auto; padding: 0 1.25rem; }
-  section.screen { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.5rem; }
-  section.screen[hidden] { display: none; }
-  h1 { font-size: 1.4rem; margin: 0 0 .5rem; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  h1 { font-size: 1.875rem; line-height: 1.2; margin: 0 0 var(--s1); letter-spacing: -.01em; }
+  h2 { font-size: 1.25rem; line-height: 1.3; margin: 0 0 var(--s1); }
+  h3 { font-size: 1rem; margin: var(--s3) 0 var(--s1); }
+  h4 { font-size: .9375rem; margin: var(--s2) 0 .25rem; }
+  p { margin: 0 0 var(--s1); }
+  ul { margin: 0 0 var(--s1); padding-left: 1.25rem; }
+  .lead { font-size: 1.0625rem; color: var(--muted); margin-bottom: var(--s3); max-width: 40rem; }
   .muted { color: var(--muted); }
+  .small { font-size: .875rem; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
 
-  fieldset { border: 0; padding: 0; margin: 1rem 0; }
-  legend { font-weight: 600; margin-bottom: .5rem; }
-  .tool-option { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 8px; margin-bottom: .5rem; cursor: pointer; }
-  .tool-option:has(input:checked) { border-color: var(--accent); background: #eef2fc; }
-  .tool-option input { margin-top: .3rem; }
-  .tool-option small { display: block; color: var(--muted); }
-  .profile-note { font-size: .85rem; color: var(--muted); }
+  .ico { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .it { display: inline-flex; align-items: center; gap: .4em; }
+  .it.ok { color: var(--done); } .it.warn { color: var(--warn); } .it.bad { color: var(--bad); }
 
-  #validate-form fieldset { border-top: 1px solid var(--line); padding-top: 1rem; }
-  #validate-form label { display: block; margin: .5rem 0 .2rem; }
-  input.wide { width: 100%; padding: .45rem .6rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
-  .q { margin-bottom: .9rem; }
-  .q[hidden] { display: none; }
-  .q .qlabel { display: block; margin-bottom: .3rem; }
-  .q .hint { display: block; font-size: .85rem; color: var(--muted); }
-  .choices { display: flex; flex-wrap: wrap; gap: .35rem; }
-  .choices label { display: inline-flex !important; align-items: center; gap: .3rem; margin: 0 !important; padding: .3rem .6rem; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
-  .choices label:has(input:checked) { border-color: var(--accent); background: #eef2fc; }
-  .clarify { margin-top: .4rem; padding: .5rem .7rem; border-left: 4px solid var(--warn); background: #fff6e5; font-size: .9rem; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line-strong); background: transparent; color: var(--ink);
+    padding: .45rem .9rem; border-radius: var(--r); min-height: 2.5rem; }
+  button:hover { background: var(--sunk); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  button.primary:hover { background: var(--accent); filter: brightness(1.1); }
+  button.quiet { border-color: transparent; padding: .35rem .6rem; min-height: 2.25rem; }
+  button.link { border: 0; padding: 0; min-height: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-align: left; }
+  button.link:hover { background: none; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.primary:disabled { filter: none; }
 
-  .verdict { margin-top: 1.5rem; border: 2px solid var(--line); border-radius: 10px; padding: 1.25rem; }
-  .verdict h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
-  .verdict h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
-  .verdict ul { margin: .2rem 0; padding-left: 1.2rem; }
-  .badge { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .85rem; font-weight: 600; }
-  .badge.complete { background: #e3f2e9; color: var(--done); }
-  .badge.incomplete { background: #fff1d6; color: #8a5a00; }
-  .badge.blocked { background: #fde4e4; color: #a12626; }
-  .note { padding: .5rem .7rem; border-left: 4px solid var(--warn); background: #fff6e5; margin: .4rem 0; font-size: .92rem; }
-  .provisional { font-size: .85rem; color: var(--muted); font-style: italic; }
+  input[type="text"], input[type="number"], select, textarea {
+    font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r);
+    padding: .45rem .6rem; width: 100%; min-height: 2.5rem; }
+  textarea { min-height: 4.5rem; resize: vertical; }
+  [aria-invalid="true"] { border-color: var(--bad) !important; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  legend { padding: 0; }
 
-  .storage-notice { background: #fff1d6; color: #8a5a00; padding: .5rem 1.25rem; border-bottom: 1px solid var(--line); }
-  .carry { background: #f1f4fb; border: 1px solid #d5ddf3; border-radius: 8px; padding: .8rem 1rem; margin-bottom: 1rem; }
-  .carry p { margin: .2rem 0; }
-  .dsec { border-top: 1px solid var(--line); padding: 1rem 0; }
-  .dsec h2 { font-size: 1.1rem; margin: 0 0 .5rem; }
-  .dgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem .75rem; }
-  .dgrid .span { grid-column: 1 / -1; }
-  .dfield label, .dfield .flabel { display: block; font-size: .88rem; margin-bottom: .15rem; }
-  .dfield input, .dfield select, .dfield textarea { width: 100%; padding: .4rem .5rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
-  .dfield textarea { min-height: 3.6rem; resize: vertical; }
-  .row { border: 1px solid var(--line); border-radius: 8px; padding: .75rem; margin-bottom: .6rem; }
-  .row-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .4rem; font-weight: 600; font-size: .92rem; }
-  .subgroup { border: 1px dashed var(--line); border-radius: 6px; padding: .5rem; }
-  .subgroup .flabel { font-weight: 600; }
-  .chips { display: flex; flex-wrap: wrap; gap: .3rem; }
-  .chips label { display: inline-flex; align-items: center; gap: .25rem; padding: .2rem .55rem; border: 1px solid var(--line); border-radius: 999px; font-size: .85rem; cursor: pointer; }
-  .chips label:has(input:checked) { border-color: var(--accent); background: #eef2fc; }
-  .chips input { width: auto; }
-  .check-inline { display: flex; align-items: center; gap: .4rem; }
-  .check-inline input { width: auto; }
-
-  .progress { display: flex; align-items: center; gap: .75rem; margin: .5rem 0 0; }
-  .progress progress { flex: 1; height: .8rem; }
-  .steplist { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: .25rem; }
-  .steplist button { width: 100%; display: grid; grid-template-columns: 3rem 1fr auto; gap: .5rem; text-align: left; align-items: center; }
-  .steplist button[aria-current="step"] { border-color: var(--accent); background: #eef2fc; }
-  .steplist button:disabled { color: var(--muted); }
-  .snum { font-weight: 700; }
-  .sstatus { font-size: .85rem; white-space: nowrap; }
-  .st-reported-passed { color: var(--done); }
-  .st-needs-recheck { color: #8a5a00; }
-  .stepcard { border: 2px solid var(--accent); border-radius: 10px; padding: 1.25rem; }
-  .stepcard h2 { font-size: 1.2rem; margin: .2rem 0 .5rem; }
-  .stepcard h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
-  pre.prompt { white-space: pre-wrap; background: #f4f4f1; border: 1px solid var(--line); border-radius: 6px; padding: .75rem; font-size: .88rem; }
-  .checks { display: grid; gap: .35rem; }
-  .term { border: 0; background: none; padding: 0; text-decoration: underline dotted; text-underline-offset: 3px; color: var(--ink); }
-  .glossary { font-size: .9rem; margin-top: 1rem; }
-  dialog#dep-review { max-width: 32rem; border: 2px solid var(--warn); border-radius: 10px; padding: 1.25rem; }
-  dialog#dep-review::backdrop { background: rgba(0,0,0,.35); }
-  dialog#dep-review h2 { margin-top: 0; font-size: 1.15rem; }
-  .history { color: var(--muted); }
-  .field-status { font-size: .85rem; margin: .3rem 0 0; }
-  .field-status.ok { color: var(--done); }
-  .field-status.missing { color: var(--muted); }
-
-  main:has(#screen-design:not([hidden])) { max-width: 76rem; }
-  .findings { border: 1px solid var(--line); border-radius: 10px; padding: 1rem; background: var(--panel); }
-  .findings h2 { font-size: 1.1rem; margin: 0 0 .4rem; }
-  .counts { display: flex; flex-wrap: wrap; gap: .5rem; font-size: .9rem; }
-  .flist { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .5rem; }
-  .flist li { border-left: 4px solid var(--line); padding: .3rem .6rem; font-size: .9rem; }
-  .flist li button { margin: .3rem .3rem 0 0; font-size: .85rem; padding: .2rem .5rem; }
-  .f-blocker { border-color: #c03030 !important; }
-  .f-warning { border-color: var(--warn) !important; }
-  .f-note { border-color: var(--accent) !important; }
-  .gate { border-top: 1px solid var(--line); margin-top: .75rem; padding-top: .75rem; }
-  .fgroup { font-size: .95rem; margin: .9rem 0 .2rem; }
-  .check-result { font-size: .88rem; margin: .4rem 0 0; }
-  .gate-note { font-size: .82rem; margin: .4rem 0 0; }
-  .f-info { border-color: var(--accent) !important; }
-  .linklike { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; text-align: left; cursor: pointer; font: inherit; }
-  .sec-state { font-size: .8rem; }
-  .sec-state.todo { color: #8a5a00; }
-  .sec-state.ok { color: var(--done); }
-  .inline-missing { font-size: .82rem; color: #a12626; margin: .2rem 0 0; }
-  [aria-invalid="true"] { border-color: #c03030 !important; }
-  @media (prefers-color-scheme: dark) { .inline-missing { color: #ff9a9a; } .sec-state.todo { color: #f0c36a; } }
-  @media (min-width: 900px) {
-    #design-canvas { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.25rem; }
-    .findings { position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); overflow: auto; }
-  }
-  @media (max-width: 899px) {
-    .findings { position: sticky; bottom: 0; max-height: 40vh; overflow: auto; box-shadow: 0 -4px 12px rgba(0,0,0,.12); margin-top: 1rem; }
-  }
-  textarea.wide { width: 100%; font: inherit; padding: .4rem; border: 1px solid var(--line); border-radius: 6px; }
-  .topnav { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; width: 100%; }
+  /* Header */
+  header.topbar { display: flex; align-items: center; gap: var(--s1) var(--s2); flex-wrap: wrap; padding: var(--s1) var(--s3); border-bottom: 1px solid var(--line); }
+  .brand { font-weight: 700; white-space: nowrap; }
+  .project-name { flex: 0 1 18rem; min-width: 10rem; }
+  .project-name input { border-color: transparent; font-weight: 600; min-height: 2.25rem; padding: .3rem .5rem; }
+  .project-name input:hover, .project-name input:focus { border-color: var(--line-strong); }
+  .save-status { font-size: .875rem; color: var(--muted); margin-right: auto; display: inline-flex; align-items: center; gap: .5rem; }
   .menu { position: relative; }
-  .menu summary { cursor: pointer; border: 1px solid var(--line); border-radius: 6px; padding: .4rem .8rem; list-style: none; }
+  .menu summary { list-style: none; cursor: pointer; border: 1px solid var(--line-strong); border-radius: var(--r); padding: .45rem .9rem;
+    min-height: 2.5rem; display: flex; align-items: center; gap: .4rem; }
   .menu summary::-webkit-details-marker { display: none; }
-  .menu-items { position: absolute; right: 0; z-index: 10; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
-    padding: .4rem; display: grid; gap: .3rem; min-width: 14rem; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
-  .import-label { display: block; border: 1px dashed var(--line); border-radius: 6px; padding: .4rem .6rem; cursor: pointer; font-size: .92rem; }
-  .import-label input { display: block; margin-top: .3rem; max-width: 100%; font-size: .8rem; }
-  .explore-banner { background: #e8f0fe; border-bottom: 1px solid #c6d4f5; padding: .5rem 1.25rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
-  .explore-banner[hidden], .dev-check[hidden] { display: none; }
-  .site-footer { max-width: 52rem; margin: 2rem auto; padding: 0 1.25rem; font-size: .88rem; color: var(--muted); }
+  .menu-items { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: var(--s1); display: grid; gap: 2px; width: 19rem; box-shadow: 0 8px 24px rgba(0,0,0,.14); }
+  .menu-items button { border: 0; text-align: left; display: block; width: 100%; padding: .45rem .6rem; min-height: 0; }
+  .menu-items button small { display: block; color: var(--muted); font-size: .8125rem; }
+  .menu-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: var(--s1) .6rem .2rem; }
+  .menu-items hr { border: 0; border-top: 1px solid var(--line); margin: .3rem 0; }
+
+  .explore-banner { background: var(--accent-soft); border-bottom: 1px solid var(--line); padding: var(--s1) var(--s3);
+    display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+  .storage-notice { background: var(--warn-soft); color: var(--warn); padding: var(--s1) var(--s3); border-bottom: 1px solid var(--line); }
+  .dev-check { font: .85rem/1.4 ui-monospace, monospace; padding: .4rem var(--s3); background: var(--done-soft); border-bottom: 1px solid var(--line); }
+  .dev-check.fail { background: var(--bad-soft); }
+  .toast { position: fixed; left: 50%; bottom: var(--s3); transform: translateX(-50%); z-index: 50; background: var(--ink); color: var(--bg);
+    padding: .6rem 1rem; border-radius: 8px; display: flex; gap: .5rem; align-items: center; max-width: calc(100% - 2rem); box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+  .toast.error { background: var(--bad); color: #fff; }
+
+  /* Stage stepper */
+  nav.stepper ol { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); list-style: none; margin: 0; padding: var(--s1) var(--s3); border-bottom: 1px solid var(--line); }
+  nav.stepper button { border: 0; display: flex; align-items: center; gap: .5rem; padding: .3rem .4rem; }
+  nav.stepper .num { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid currentColor; font-size: .8125rem; }
+  nav.stepper button[aria-current="step"] { color: var(--accent); font-weight: 600; }
+  nav.stepper button[aria-current="step"] .num { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  nav.stepper .sstate { display: inline-flex; align-items: center; gap: .25rem; font-size: .8125rem; color: var(--muted); font-weight: 400; }
+  nav.stepper button:disabled { opacity: 1; color: var(--muted); }
+
+  /* Page */
+  main { max-width: 45rem; margin: var(--s4) auto; padding: 0 var(--s3); }
+  body[data-stage="design"] main { max-width: 80rem; }
+  body[data-stage="build"] main, body[data-stage="overview"] main { max-width: 52rem; }
+  main:focus { outline: none; }
+  h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
+  .site-footer { max-width: 45rem; margin: var(--s4) auto; padding: var(--s2) var(--s3) 0; border-top: 1px solid var(--line); font-size: .875rem; color: var(--muted); }
   .site-footer a { color: var(--accent); }
   .skip-link { position: absolute; left: -999px; top: 0; background: var(--panel); color: var(--ink); padding: .5rem 1rem; z-index: 100; }
   .skip-link:focus { left: .5rem; }
-  main:focus { outline: none; }
-  h1[tabindex="-1"]:focus { outline: none; }
-  nav.stepper .sstate { font-size: .75rem; color: var(--muted); margin-left: .25rem; }
-  nav.stepper li[hidden] { display: none; }
-  .verdict-head, .findings-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
-  .verdict-head h2, .findings-head h2 { margin: 0 !important; }
-  .verdict-summary { font-size: .9rem; color: var(--muted); flex: 1; }
-  .verdict-toggle, .findings-toggle { display: none; margin-left: auto; }
-  .design-nav { display: flex; gap: .3rem; }
-  .design-nav button[aria-current="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-  .phases { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .5rem; }
-  .phases li { font-size: .85rem; }
-  .phases progress { width: 100%; height: .6rem; display: block; }
-  .phase-done { color: var(--done); }
-  .sim-passed { border: 2px solid var(--done); border-radius: 10px; padding: .75rem 1rem; margin: 1rem 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--s1); align-items: center; margin: var(--s2) 0 0; }
 
-  @media (min-width: 900px) {
-    main:has(#screen-validate:not([hidden])) { max-width: 76rem; }
-    .validate-layout { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1.25rem; align-items: start; }
-    .validate-layout .verdict { margin-top: 0; position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
-    #design-canvas { grid-template-columns: 10.5rem minmax(0, 1fr) 19rem !important; }
-    .design-nav { flex-direction: column; position: sticky; top: 1rem; align-self: start; }
-    .design-nav button { text-align: left; }
+  .note { display: flex; gap: .55rem; align-items: flex-start; padding: .6rem .8rem; border-left: 3px solid var(--warn); background: var(--warn-soft);
+    margin: var(--s1) 0; font-size: .9375rem; border-radius: 0 var(--r) var(--r) 0; }
+  .note .ico { margin-top: .25em; }
+  .note.info { border-color: var(--accent); background: var(--accent-soft); }
+  .note.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .note.ok { border-color: var(--done); background: var(--done-soft); }
+  .clarify { display: flex; gap: .55rem; align-items: flex-start; margin-top: var(--s1); padding: .6rem .8rem; border-left: 3px solid var(--accent);
+    background: var(--accent-soft); font-size: .9375rem; border-radius: 0 var(--r) var(--r) 0; }
+  .clarify .ico { margin-top: .25em; }
+  .provisional { font-size: .875rem; color: var(--muted); }
+  .badge { display: inline-flex; align-items: center; gap: .35em; padding: .15rem .6rem; border-radius: 999px; font-size: .875rem; font-weight: 600; }
+  .badge.complete { background: var(--done-soft); color: var(--done); }
+  .badge.incomplete { background: var(--warn-soft); color: var(--warn); }
+  details.disclosure { border-top: 1px solid var(--line); padding: var(--s1) 0; }
+  details.disclosure > summary { cursor: pointer; font-weight: 600; padding: .2rem 0; }
+  details.disclosure[open] > summary { margin-bottom: var(--s1); }
+
+  /* Entry */
+  .tool-option { display: flex; gap: .75rem; align-items: flex-start; padding: .7rem 0; cursor: pointer; border-bottom: 1px solid var(--line); }
+  .tool-option:first-child { border-top: 1px solid var(--line); }
+  .tool-option input { margin-top: .35rem; width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
+  .tool-option small { display: block; color: var(--muted); font-size: .875rem; }
+  .entry-links { margin-top: var(--s2); color: var(--muted); display: flex; gap: var(--s2); flex-wrap: wrap; }
+
+  /* Assess */
+  .part { border-top: 1px solid var(--line); padding-top: var(--s3); margin-top: var(--s3); }
+  .part > h2 { margin-bottom: var(--s2); }
+  .field { margin-bottom: var(--s3); }
+  .field > label { display: block; font-weight: 600; margin-bottom: .25rem; }
+  .q { margin-bottom: var(--s3); }
+  .qlabel { font-weight: 600; margin-bottom: .3rem; }
+  .hint { font-size: .875rem; color: var(--muted); margin: 0 0 .4rem; }
+  .choices { display: flex; flex-wrap: wrap; gap: .1rem 1.5rem; }
+  .choices.scale { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+  .choices label { display: flex; align-items: flex-start; gap: .55rem; padding: .3rem 0; cursor: pointer; }
+  .choices input { width: 1.1rem; height: 1.1rem; margin: .2rem 0 0; accent-color: var(--accent); flex: none; }
+  details.optional > summary { cursor: pointer; color: var(--accent); }
+  details.optional[open] > summary { margin-bottom: var(--s2); }
+  .summary-card { border: 1px solid var(--line); border-radius: 8px; padding: var(--s2); margin: var(--s3) 0; background: var(--sunk); }
+  .kicker { font-size: .8125rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0; }
+  .big { font-size: 1.25rem; font-weight: 600; margin: .15rem 0 .35rem; }
+  .result { border-top: 2px solid var(--ink); padding-top: var(--s3); margin-top: var(--s4); }
+  dl.rec { display: grid; grid-template-columns: 8.5rem 1fr; gap: var(--s1) var(--s2); margin: 0 0 var(--s2); }
+  dl.rec dt { color: var(--muted); }
+  dl.rec dd { margin: 0; font-weight: 600; font-size: 1.0625rem; }
+  .level-tag { display: block; font-weight: 400; font-size: .875rem; color: var(--muted); }
+  .status-line { margin: 0 0 var(--s2); }
+
+  /* Define */
+  #design-canvas { display: grid; gap: var(--s3); }
+  .design-nav { display: flex; flex-direction: column; gap: 2px; }
+  .design-nav button { border: 0; border-left: 3px solid transparent; border-radius: 0; text-align: left; display: block; width: 100%; padding: .45rem .7rem; }
+  .design-nav button[aria-current="true"] { border-left-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .sec-sub { display: block; font-size: .8125rem; color: var(--muted); font-weight: 400; }
+  .sec-sub.todo { color: var(--warn); }
+  .carry-line { font-size: .9375rem; color: var(--muted); margin-bottom: var(--s3); }
+  .dsec > h2 { font-size: 1.375rem; }
+  .sec-intro { color: var(--muted); margin-bottom: var(--s3); }
+  .dgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--s2); }
+  .dgrid .span, .dfield.span { grid-column: 1 / -1; }
+  .dfield label, .dfield .flabel { display: block; font-size: .875rem; font-weight: 600; margin-bottom: .25rem; }
+  .row { border: 1px solid var(--line); border-radius: 8px; margin-bottom: var(--s1); }
+  .row.collapsed { display: flex; align-items: center; justify-content: space-between; gap: var(--s1); padding: .3rem .3rem .3rem .8rem; }
+  .row.open { padding: var(--s2); border-color: var(--line-strong); }
+  .row-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--s2); font-weight: 600; }
+  .row-actions { display: flex; gap: .25rem; flex: none; }
+  .row-sum { min-width: 0; display: flex; flex-wrap: wrap; gap: .1rem .75rem; align-items: center; }
+  .row-title { overflow-wrap: anywhere; }
+  .inline-group { display: flex; flex-wrap: wrap; gap: var(--s1); align-items: center; }
+  .inline-group input[type="number"] { width: 7rem; }
+  .inline-group input[type="text"] { width: 9rem; }
+  .inline-group select { width: auto; }
+  .ig-text { color: var(--muted); }
+  .cap-row { margin-bottom: var(--s1); }
+  .metric-line { display: grid; grid-template-columns: minmax(10rem, 2fr) minmax(7rem, 1fr) 6rem minmax(6rem, 1fr); gap: var(--s1); }
+  .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .chips label { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .6rem; border: 1px solid var(--line); border-radius: 999px;
+    font-size: .875rem; font-weight: 400 !important; cursor: pointer; margin: 0 !important; }
+  .chips label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .chips input { accent-color: var(--accent); margin: 0; }
+  .check-inline { display: flex; gap: .6rem; align-items: flex-start; }
+  .check-inline input { width: 1.15rem; height: 1.15rem; margin: .2rem 0 0; accent-color: var(--accent); flex: none; }
+  .stop-owner { margin-top: var(--s2); }
+  .launch { margin-top: var(--s3); }
+  button.add { margin-top: var(--s1); }
+  .sec-footer { display: flex; justify-content: space-between; gap: var(--s1); border-top: 1px solid var(--line); padding-top: var(--s2); margin-top: var(--s4); }
+  .inline-missing { font-size: .8125rem; color: var(--bad); margin: .25rem 0 0; }
+  .field-status { font-size: .875rem; margin: .3rem 0 0; }
+  .field-status.ok { color: var(--done); }
+  .field-status.missing { color: var(--muted); }
+
+  .findings { border: 1px solid var(--line); border-radius: 8px; padding: var(--s2); background: var(--panel); }
+  .findings-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); }
+  .findings-head h2 { font-size: 1.0625rem; margin: 0; }
+  .counts { display: flex; flex-wrap: wrap; gap: .2rem var(--s2); font-size: .875rem; margin: 0; width: 100%; }
+  .findings-toggle { display: none; margin-left: auto; }
+  .fgroup { font-size: .9375rem; margin: var(--s2) 0 .4rem; }
+  .flist { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
+  .flist li { font-size: .9375rem; padding-left: .7rem; border-left: 3px solid var(--line); }
+  .f-blocker { border-left-color: var(--bad) !important; }
+  .f-warning, .f-note { border-left-color: var(--warn) !important; }
+  .f-info { border-left-color: var(--accent) !important; }
+  .ftitle { display: block; }
+  .factions { display: flex; flex-wrap: wrap; gap: .2rem .9rem; margin-top: .15rem; }
+  .flist details > summary { font-size: .8125rem; color: var(--muted); cursor: pointer; }
+  .flist details p { font-size: .8125rem; color: var(--muted); margin: .2rem 0 0; }
+  .gate { border-top: 1px solid var(--line); margin-top: var(--s2); padding-top: var(--s2); }
+  .gate > p { margin-bottom: var(--s1); }
+  .check-result { font-size: .875rem; }
+  .gate-note { font-size: .8125rem; margin: var(--s1) 0 0; }
+
+  /* Build */
+  .build-top { margin-bottom: var(--s2); }
+  .progress-line { margin: 0 0 .35rem; }
+  progress { width: 100%; height: .5rem; accent-color: var(--accent); }
+  .sim-passed { border-left: 3px solid var(--done); background: var(--done-soft); padding: var(--s2); margin: 0 0 var(--s2); border-radius: 0 var(--r) var(--r) 0; }
+  .outline { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: var(--s1) 0; margin-bottom: var(--s3); }
+  .outline > summary { cursor: pointer; font-weight: 600; }
+  .steplist { list-style: none; padding: 0; margin: var(--s1) 0 0; display: grid; gap: 2px; }
+  .steplist button { border: 0; width: 100%; display: grid; grid-template-columns: 3rem 1fr auto; gap: .5rem; text-align: left; align-items: center; padding: .35rem .5rem; min-height: 0; }
+  .steplist button[aria-current="step"] { background: var(--accent-soft); font-weight: 600; }
+  .snum { font-weight: 600; }
+  .sstatus { font-size: .8125rem; color: var(--muted); white-space: nowrap; }
+  .st-reported-passed { color: var(--done); }
+  .st-needs-recheck { color: var(--warn); }
+  .step-meta { font-size: .875rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: .5rem var(--s2); align-items: center; margin-bottom: .25rem; }
+  .stepcard h2 { font-size: 1.5rem; }
+  .step-what { font-size: 1.0625rem; }
+  pre.prompt { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r); padding: var(--s2);
+    font: .875rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; margin: 0; }
+  .checks { display: grid; gap: .45rem; }
+  .complete-row { border-top: 1px solid var(--line); margin: var(--s3) 0 var(--s2); padding-top: var(--s2); display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); align-items: center; }
+  .complete-row p { margin: 0; flex: 1 1 16rem; }
+  .history { color: var(--muted); }
+  dl.terms { margin: 0; } dl.terms dt { font-weight: 600; } dl.terms dd { margin: 0 0 var(--s1); color: var(--muted); }
+  .settings-list { padding-left: 1.2rem; }
+  textarea.wide { width: 100%; }
+
+  /* Dialogs and tour */
+  dialog { max-width: 34rem; width: calc(100% - 2rem); border: 1px solid var(--line); border-radius: 10px; padding: var(--s3); background: var(--panel); color: var(--ink); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog h2 { margin-top: 0; }
+  .dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--s1); margin-top: var(--s3); }
+  .tour-bar { display: flex; gap: var(--s1); align-items: center; flex-wrap: wrap; margin: 0 0 var(--s2); }
+  .tour-bar select { width: auto; }
+  .tour-count { font-size: .875rem; color: var(--muted); margin: 0; }
+  .tour-body { border-top: 1px solid var(--line); padding-top: var(--s2); }
+  .compare { width: 100%; border-collapse: collapse; font-size: .9375rem; margin: var(--s1) 0 var(--s2); }
+  .compare th, .compare td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .compare thead th { font-size: .8125rem; color: var(--muted); }
+  .compare tbody th { font-weight: 600; }
+  .sample-row { border: 1px solid var(--line); border-radius: 8px; padding: .5rem .8rem; }
+  .tour-nav { display: flex; flex-wrap: wrap; gap: var(--s1); margin-top: var(--s3); }
+
+  @media (min-width: 1000px) {
+    #design-canvas { grid-template-columns: 12rem minmax(0, 1fr) 19rem; align-items: start; }
+    .design-nav { position: sticky; top: var(--s2); }
+    .findings { position: sticky; top: var(--s2); max-height: calc(100vh - 2 * var(--s2)); overflow: auto; }
   }
-  @media (max-width: 899px) {
-    .verdict { position: sticky; bottom: 0; background: var(--panel); margin: 1rem -1.5rem -1.5rem; border-radius: 10px 10px 0 0;
-      box-shadow: 0 -4px 12px rgba(0,0,0,.12); padding: .75rem 1rem; }
-    .verdict.expanded { max-height: 70vh; overflow: auto; }
-    .verdict:not(.expanded) > :not(.verdict-head) { display: none; }
-    .verdict-toggle, .findings-toggle { display: inline-block; }
-    .design-nav { overflow-x: auto; position: sticky; top: 0; z-index: 5; background: var(--panel); padding: .4rem 0; margin-bottom: .5rem; border-bottom: 1px solid var(--line); }
-    .design-nav button { white-space: nowrap; flex: 0 0 auto; }
-    .design-editor .dsec:not(.active) { display: none; }
-    .design-editor .dsec { border-top: 0; }
+  @media (max-width: 999px) {
+    .design-nav { flex-direction: row; overflow-x: auto; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; background: var(--panel); }
+    .design-nav button { border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; width: auto; flex: 0 0 auto; }
+    .design-nav button[aria-current="true"] { border-bottom-color: var(--accent); background: none; }
+    .findings { position: sticky; bottom: 0; max-height: 45vh; overflow: auto; box-shadow: 0 -6px 16px rgba(0,0,0,.12); border-radius: 8px 8px 0 0; }
     .findings.expanded { max-height: 70vh; }
     .findings:not(.expanded) > :not(.findings-head):not(.gate) { display: none; }
-    .findings .gate { border-top: 0; margin-top: .4rem; padding-top: 0; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
-    .findings .gate p { margin: 0; }
+    .findings-toggle { display: inline-flex; }
+    .findings .gate { border-top: 0; margin-top: var(--s1); padding-top: 0; display: flex; flex-wrap: wrap; gap: var(--s1); align-items: center; }
+    .findings .gate > p { margin: 0; }
+    .findings:not(.expanded) .gate-note { display: none; }
   }
-  .dev-check { font: .85rem/1.4 ui-monospace, monospace; padding: .4rem 1.25rem; background: #eef7ee; border-bottom: 1px solid var(--line); }
-  .dev-check.fail { background: #fde4e4; }
-  .tour-bar { display: flex; gap: .5rem; align-items: center; margin: .5rem 0 1rem; }
-  .tour-body { border: 1px solid var(--line); border-radius: 8px; padding: 1rem; }
-  .tour-body h2 { margin-top: .2rem; }
-  .tour-nav { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+  @media (max-width: 600px) {
+    header.topbar, nav.stepper ol, .explore-banner, .storage-notice { padding-left: var(--s2); padding-right: var(--s2); }
+    main { padding: 0 var(--s2); margin-top: var(--s3); }
+    h1 { font-size: 1.625rem; }
+    .menu { position: static; }
+    header.topbar { position: relative; }
+    .menu-items { left: var(--s2); right: var(--s2); width: auto; }
+    dl.rec { grid-template-columns: 1fr; gap: 0; } dl.rec dd { margin-bottom: var(--s1); }
+    .metric-line { grid-template-columns: 1fr 1fr; }
+    .steplist button { grid-template-columns: 2.5rem 1fr; }
+    .steplist .sstatus { grid-column: 2; }
+    .row.collapsed { flex-wrap: wrap; }
+  }
 
   /* Dark mode follows the system setting */
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #17181a; --panel: #212226; --ink: #ececea; --muted: #a3a39e; --line: #3a3b40; --accent: #8fa8ff; --accent-ink: #111; --done: #6fcf97; --warn: #e0a640; }
-    .tool-option:has(input:checked), .choices label:has(input:checked), .chips label:has(input:checked),
-    nav.stepper button[aria-current="step"], .steplist button[aria-current="step"] { background: #2a3352; }
-    .carry, .explore-banner { background: #23293a; border-color: #34405f; }
-    .note, .clarify, .storage-notice { background: #3a3020; color: var(--ink); }
-    .badge.complete { background: #1f3a2b; } .badge.incomplete { background: #3a3020; color: #f0c36a; }
-    pre.prompt, .dfield input, .dfield select, .dfield textarea, input.wide, textarea.wide { background: #1b1c1f; color: var(--ink); }
-    button { background: var(--panel); color: var(--ink); }
-    button.primary { background: var(--accent); color: var(--accent-ink); }
-    .dev-check { background: #1f3a2b; } .dev-check.fail { background: #4a2222; }
-  }
-  @media (max-width: 600px) {
-    .menu { position: static; }
-    .menu-items { left: .75rem; right: .75rem; min-width: 0; }
-    header.topbar { position: relative; }
-    header.topbar, main { padding-left: .75rem; padding-right: .75rem; }
-    nav.stepper ol { flex-wrap: wrap; padding: .5rem .75rem; }
-    section.screen { padding: 1rem; }
-    .steplist button { grid-template-columns: 2.5rem 1fr; }
-    .steplist .sstatus { grid-column: 2; }
+    :root { --bg: #17181a; --panel: #1f2023; --sunk: #26272b; --ink: #ececea; --muted: #a9a9a3; --line: #34353a; --line-strong: #4b4c53;
+      --accent: #93abff; --accent-soft: #232b45; --accent-ink: #10131c; --done: #74d39c; --done-soft: #1c3326; --warn: #f0c36a; --warn-soft: #332a17;
+      --bad: #ff9c9c; --bad-soft: #3b2020; }
+    .toast { background: #ececea; color: #17181a; }
+    .toast.error { background: #ff9c9c; color: #17181a; }
   }
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5L22 20H2z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol>
+  <symbol id="i-block" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-recheck" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
+  <symbol id="i-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+</svg>
 
 <header class="topbar">
   <span class="brand">Agent Blueprint</span>
-  <span class="tool-status" id="tool-status">No build tool chosen</span>
-  <span class="tool-status" id="save-status" aria-live="polite"></span>
-  <button type="button" id="change-tool" hidden>Change tool</button>
-  <nav class="topnav" aria-label="Project">
-    <button type="button" id="open-overview">Two-minute overview</button>
-    <button type="button" id="open-explore">Explore the full example</button>
-    <button type="button" id="start-blank">Start blank</button>
-    <details class="menu">
-      <summary>Export</summary>
-      <div class="menu-items">
-        <button type="button" id="export-spec">Spec (Markdown)</button>
-        <button type="button" id="export-plan">Build plan (Markdown)</button>
-        <button type="button" id="export-json">JSON backup</button>
-        <label class="import-label">Import JSON… <input type="file" id="import-file" accept=".json,application/json"></label>
-      </div>
-    </details>
-  </nav>
+  <label class="project-name"><span class="visually-hidden">Project name</span>
+    <input type="text" id="project-name" placeholder="Untitled project" autocomplete="off"></label>
+  <span class="save-status" id="save-status" role="status"></span>
+  <details class="menu" id="project-menu">
+    <summary>Project <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></summary>
+    <div class="menu-items">
+      <button type="button" id="menu-example">Try an example<small>An editable copy of the lost-parcel example. Your project is kept.</small></button>
+      <button type="button" id="menu-tour">How it works<small>A two-minute, read-only tour.</small></button>
+      <hr>
+      <p class="menu-label">Download</p>
+      <button type="button" id="export-spec">Readable spec<small>A Markdown summary to share with people.</small></button>
+      <button type="button" id="export-plan">Build guide<small>Every step, prompt and check, as Markdown.</small></button>
+      <button type="button" id="export-json">Backup file<small>JSON you can restore here later.</small></button>
+      <hr>
+      <p class="menu-label">Restore</p>
+      <button type="button" id="import-choose">Choose backup file…<small>Replaces the current project.</small></button>
+      <input type="file" id="import-file" accept=".json,application/json" hidden>
+      <hr>
+      <button type="button" id="start-blank">Start a new blank project</button>
+    </div>
+  </details>
 </header>
 <div id="explore-banner" class="explore-banner" role="status" hidden>
-  You're exploring the lost-parcel example. Edits here stay in this copy; your own project is unchanged.
-  <button type="button" id="leave-explore">Leave the example</button>
+  <span>You're trying the lost-parcel example. Changes stay in this copy.</span>
+  <button type="button" id="leave-explore">Back to my project</button>
 </div>
 <div id="dev-check" class="dev-check" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-<nav class="stepper" aria-label="Stages">
+<nav class="stepper" id="stepper" aria-label="Stages" hidden>
   <ol>
-    <li><button type="button" data-stage="validate" disabled><span class="num" aria-hidden="true">1</span>Validate</button></li>
-    <li class="sep" aria-hidden="true">·</li>
-    <li><button type="button" data-stage="design" disabled><span class="num" aria-hidden="true">2</span>Design</button></li>
-    <li class="sep" aria-hidden="true">·</li>
-    <li><button type="button" data-stage="build" disabled><span class="num" aria-hidden="true">3</span>Build</button></li>
-    <li class="sep" id="eng-sep" aria-hidden="true" hidden>·</li>
-    <li id="eng-li" hidden><button type="button" data-stage="engineering">Engineering details</button></li>
+    <li><button type="button" data-stage="validate"><span class="num" aria-hidden="true">1</span><span>Assess task</span></button></li>
+    <li><button type="button" data-stage="design"><span class="num" aria-hidden="true">2</span><span>Define behavior</span></button></li>
+    <li><button type="button" data-stage="build"><span class="num" aria-hidden="true">3</span><span>Build and test</span></button></li>
+    <li id="eng-li" hidden><button type="button" data-stage="engineering"><span>Engineering details</span></button></li>
   </ol>
 </nav>
 
 <main id="main" tabindex="-1">
   <section class="screen" id="screen-tool" aria-labelledby="tool-heading">
-    <h1 id="tool-heading">Step 0: Choose your build tool</h1>
-    <p class="muted">This sets file names, folders, controls and prompt wording in the build plan. Validate and Design are the same for all three tools.</p>
+    <h1 id="tool-heading">Plan your automation before you build</h1>
+    <p class="lead">Choose an approach, set its limits, and get a step-by-step build plan.</p>
     <form id="tool-form">
       <fieldset>
-        <legend>Which coding tool will you build with?</legend>
+        <legend class="qlabel">Which coding tool will you build with?</legend>
+        <p class="hint">This only changes the build plan: file names, prompt wording and permission guidance. You can change it later.</p>
         <div id="tool-options"></div>
       </fieldset>
-      <button type="submit" class="primary" id="tool-continue" disabled>Continue to Validate</button>
+      <div class="actions"><button type="submit" class="primary" id="tool-continue" disabled>Start a project</button></div>
+      <p class="entry-links"><button type="button" class="link" id="entry-example">See an example</button>
+        <button type="button" class="link" id="entry-tour">How it works</button></p>
     </form>
   </section>
 
   <section class="screen" id="screen-validate" aria-labelledby="validate-heading" hidden>
-    <h1 id="validate-heading">Stage 1: Validate</h1>
-    <p class="muted">Two separate recommendations: which implementation fits the task, and how much authority it should be permitted.</p>
-    <div class="validate-layout">
+    <h1 id="validate-heading">Assess your task</h1>
+    <p class="lead">Find the right approach and decide what needs approval.</p>
     <form id="validate-form" novalidate>
-      <fieldset>
-        <legend>Task</legend>
-        <label for="v-task">Describe the task in one sentence (required)</label>
-        <input type="text" id="v-task" class="wide" data-path="task" required>
-      </fieldset>
-
-      <fieldset>
-        <legend>Structure</legend>
+      <section class="part" aria-labelledby="part-task-h">
+        <h2 id="part-task-h">1. The task</h2>
+        <div class="field">
+          <label for="v-task">What should this do?</label>
+          <p class="hint" id="v-task-hint">One sentence. For example: refund a customer when the carrier marks their parcel as lost.</p>
+          <input type="text" id="v-task" data-path="task" aria-describedby="v-task-hint" required>
+        </div>
         <div class="q" id="q-stepsKnown"></div>
         <div class="q" id="q-chooseNext"></div>
         <div class="q" id="q-stepCount"></div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Need for AI</legend>
         <div class="q" id="q-variability"></div>
         <div class="q" id="q-judgment"></div>
-      </fieldset>
+      </section>
 
-      <fieldset>
-        <legend>Safety</legend>
+      <div id="provisional" class="summary-card" aria-live="polite" hidden></div>
+      <p id="part-risk-wait" class="muted">Next: a few questions about risk, then the recommendation.</p>
+
+      <section class="part" id="part-risk" aria-labelledby="part-risk-h" hidden>
+        <h2 id="part-risk-h">2. Risks</h2>
+        <p class="hint">Describe the task as it really is. “Not sure” is a fine answer; the result is then marked provisional.</p>
         <div class="q" id="q-reversibility"></div>
         <div class="q" id="q-consequence"></div>
         <div class="q" id="q-verifiability"></div>
         <div class="q" id="q-dataReliability"></div>
         <div class="q" id="q-regulated"></div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Value and feasibility</legend>
         <div class="q" id="q-volume"></div>
         <div class="q" id="q-latency"></div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Value (optional, free text with units)</legend>
-        <label for="v-cost">Current time or cost per task</label>
-        <input type="text" id="v-cost" class="wide" data-path="value.currentCostPerTask" placeholder="e.g. 6 minutes of agent time">
-        <label for="v-benefit">Expected benefit</label>
-        <input type="text" id="v-benefit" class="wide" data-path="value.expectedBenefit" placeholder="e.g. 40 hours a month saved">
-        <label for="v-response">Required response time</label>
-        <input type="text" id="v-response" class="wide" data-path="value.requiredResponseTime" placeholder="e.g. within 1 business day">
-      </fieldset>
+        <details class="optional">
+          <summary>Add cost and benefit (optional)</summary>
+          <div class="field"><label for="v-cost">Current time or cost per task</label>
+            <input type="text" id="v-cost" data-path="value.currentCostPerTask" placeholder="e.g. 6 minutes per ticket"></div>
+          <div class="field"><label for="v-benefit">Expected benefit</label>
+            <input type="text" id="v-benefit" data-path="value.expectedBenefit" placeholder="e.g. 40 hours a month saved"></div>
+          <div class="field"><label for="v-response">Required response time</label>
+            <input type="text" id="v-response" data-path="value.requiredResponseTime" placeholder="e.g. within 1 business day"></div>
+        </details>
+      </section>
     </form>
+    <section id="verdict" class="result" aria-labelledby="rec-heading" aria-live="polite" hidden></section>
+  </section>
 
-    <div id="verdict" class="verdict" aria-live="polite"></div>
-    </div>
+  <section class="screen" id="screen-design" aria-labelledby="design-heading" hidden>
+    <h1 id="design-heading">Define behavior</h1>
+    <p class="lead">Describe what it does, what it may do on its own, and how you'll know it works.</p>
+    <div id="design-canvas"></div>
+  </section>
+
+  <section class="screen" id="screen-build" aria-labelledby="build-heading" hidden>
+    <h1 id="build-heading">Build with practice tools</h1>
+    <p class="lead">Run these prompts in your coding tool, one at a time. Record your checks here.</p>
+    <div id="build-plan"></div>
   </section>
 
   <section class="screen" id="screen-engineering" aria-labelledby="eng-heading" hidden>
     <h1 id="eng-heading" tabindex="-1">Engineering details</h1>
-    <p>Your simulation passed, as you reported it. Core mode is complete: the build plan ends with the connection plan in step 13.</p>
-    <p>Engineering details (advanced mode) expands this same project with the engineering contracts, advanced blockers and the pilot gate. It arrives in release 2; nothing here connects to real services.</p>
-    <p class="muted">Until then, export the spec, the build plan or a JSON backup from the Export menu in the top bar.</p>
-    <button type="button" id="eng-back">Back to Build</button>
+    <p>Your simulation passed, as you reported it. The build plan ends with the connection plan in step 13.</p>
+    <p>Engineering details expands this same project with engineering contracts, advanced blockers and a pilot gate. It arrives in release 2; nothing here connects to real services.</p>
+    <p class="muted">Until then, download the spec, the build guide or a backup from the Project menu.</p>
+    <div class="actions"><button type="button" id="eng-back">Back to the build plan</button></div>
   </section>
 
   <section class="screen" id="screen-overview" aria-labelledby="overview-heading" hidden>
-    <h1 id="overview-heading">Two-minute overview: lost-parcel refunds</h1>
-    <p class="muted">A read-only tour of the example. Every result is computed by the same rules as your own project.</p>
+    <h1 id="overview-heading">How it works</h1>
+    <p class="lead">A short, read-only tour of the lost-parcel example. Every result comes from the same rules as your own project.</p>
     <div class="tour-bar">
-      <label for="tour-tool">Build tool for this tour</label>
+      <label for="tour-tool" class="small">Coding tool for this tour</label>
       <select id="tour-tool">
         <option value="claude-code">Claude Code</option><option value="codex">Codex</option><option value="grok-build">Grok Build</option>
       </select>
@@ -358,39 +444,33 @@
     <div class="tour-nav">
       <button type="button" id="tour-prev">← Previous</button>
       <button type="button" id="tour-next" class="primary">Next →</button>
-      <button type="button" id="tour-explore">Explore the full example</button>
-      <button type="button" id="tour-close">Close the tour</button>
+      <button type="button" id="tour-explore">Use this example</button>
+      <button type="button" id="tour-close">Back to my project</button>
     </div>
-  </section>
-
-  <section class="screen" id="screen-script" aria-labelledby="script-heading" hidden>
-    <h1 id="script-heading">Script plan</h1>
-    <p class="muted">Your task fits a script or conventional automation. The short script plan comes in a later step.</p>
-    <button type="button" id="script-back">Back to Validate</button>
-  </section>
-
-  <section class="screen" id="screen-design" aria-labelledby="design-heading" hidden>
-    <h1 id="design-heading">Stage 2: Design</h1>
-    <div id="design-canvas"></div>
-  </section>
-
-  <section class="screen" id="screen-build" aria-labelledby="build-heading" hidden>
-    <h1 id="build-heading">Stage 3: Build in simulation</h1>
-    <p class="profile-note" id="build-profile-note"></p>
-    <div id="build-plan"></div>
   </section>
 </main>
 <footer class="site-footer">
-  <p>Agent Blueprint · <a href="https://github.com/plurworldwide/agent-blueprint#readme">README: the case study</a> ·
-  Results are what you report; the app checks nothing in your code.</p>
+  <p>Agent Blueprint · <a href="https://github.com/plurworldwide/agent-blueprint#readme">How it was built (README)</a> ·
+  A planning tool: results are what you report, and the app checks nothing in your code.</p>
 </footer>
 
 <dialog id="dep-review" aria-labelledby="dep-title">
-  <h2 id="dep-title">Dependency review</h2>
+  <h2 id="dep-title">Steps to recheck</h2>
   <p id="dep-what"></p>
   <ul id="dep-list"></ul>
-  <p class="muted">Their prompts have been regenerated. Earlier notes are kept as history. Run each again and re-tick its checks.</p>
-  <form method="dialog"><button class="primary">Continue</button></form>
+  <p class="muted small">Their prompts have been updated. Earlier notes are kept as history. Run each again and re-tick its checks.</p>
+  <form method="dialog" class="dialog-actions"><button class="primary">OK</button></form>
+</dialog>
+
+<dialog id="tool-dialog" aria-labelledby="tool-dialog-title">
+  <h2 id="tool-dialog-title">Change coding tool</h2>
+  <p>This changes the instructions file name, the prompt wording and the permission guidance in the build plan. Assess and Define stay the same.</p>
+  <fieldset><legend class="qlabel">Coding tool</legend><div id="tool-dialog-options"></div></fieldset>
+  <div id="tool-dialog-impact" role="status"></div>
+  <div class="dialog-actions">
+    <button type="button" id="tool-dialog-cancel">Cancel</button>
+    <button type="button" class="primary" id="tool-dialog-apply">Change tool</button>
+  </div>
 </dialog>
 
 <script>
@@ -400,30 +480,39 @@
 
 const VALIDATE_RULES = {
   version: "2.0",
-  label: "Provisional heuristic; the thresholds are opinions, listed in the README.",
+  label: "This is a planning estimate, not a safety assessment. The thresholds are opinions, explained in the README.",
 
   questions: {
-    stepsKnown:  { group: "structure", text: "Are the steps known in advance?",
-      options: [["yes","Yes"],["partly","Partly"],["no","No"],["unsure","Unsure"]] },
-    chooseNext:  { group: "structure", text: "Must the system choose what to do next based on intermediate results?",
-      options: [["yes","Yes"],["no","No"],["unsure","Unsure"]] },
-    stepCount:   { group: "structure", text: "Does the task take one step or several?",
-      options: [["one","One"],["several","Several"]] },
-    variability: { group: "scores", text: "Input variability", low: "1 structured forms", high: "5 messy, ambiguous inputs" },
-    judgment:    { group: "scores", text: "Judgment required", low: "1 fixed rules", high: "5 contextual reasoning" },
-    reversibility:   { group: "scores", unknown: true, text: "Reversibility", low: "1 undone in one click", high: "5 irreversible" },
-    consequence:     { group: "scores", unknown: true, text: "Consequence of error", low: "1 trivial", high: "5 severe financial, legal or reputational harm" },
-    verifiability:   { group: "scores", unknown: true, text: "Verifiability", low: "1 checked automatically", high: "5 only an expert can tell" },
-    dataReliability: { group: "scores", unknown: true, text: "Data reliability", low: "1 trusted internal sources", high: "5 noisy or adversarial" },
-    regulated:   { group: "root", text: "Regulated decision (credit, financial advice, hiring, health)?",
+    stepsKnown:  { group: "structure", text: "Do you know the steps in advance?",
+      options: [["yes","Yes"],["partly","Partly"],["no","No"],["unsure","Not sure"]] },
+    chooseNext:  { group: "structure", text: "Does the next step depend on what it finds?",
+      hint: "For example: it looks something up, then decides what to do based on the answer.",
+      options: [["yes","Yes"],["no","No"],["unsure","Not sure"]] },
+    stepCount:   { group: "structure", text: "Is it one step or several?",
+      options: [["one","One step"],["several","Several steps"]] },
+    variability: { group: "scores", text: "How varied are the inputs?",
+      points: ["Fixed forms", "Mostly structured", "A mix", "Mostly free text", "Messy and ambiguous"] },
+    judgment:    { group: "scores", text: "How much judgment does it take?",
+      points: ["None: fixed rules", "Rules with a few exceptions", "Some judgment", "Mostly judgment", "Careful reasoning about context"] },
+    reversibility:   { group: "scores", unknown: true, short: "reversibility", text: "If it gets something wrong, can that be undone?",
+      points: ["Undone in one click", "Easy to undo", "Undoing takes effort", "Hard to undo", "Can't be undone"] },
+    consequence:     { group: "scores", unknown: true, short: "consequence of a mistake", text: "How bad is a mistake?",
+      points: ["Trivial", "Minor inconvenience", "Recoverable cost", "Serious cost or upset", "Severe financial, legal or reputational harm"] },
+    verifiability:   { group: "scores", unknown: true, short: "how easy the result is to check", text: "How easy is it to check the result?",
+      points: ["Checked automatically", "Anyone can check it", "Needs a careful look", "Needs a specialist", "Only an expert can tell"] },
+    dataReliability: { group: "scores", unknown: true, short: "data reliability", text: "How reliable is the information it uses?",
+      points: ["Trusted internal sources", "Mostly reliable", "A mix", "Often stale or wrong", "Noisy, or written by people who may try to trick it"] },
+    regulated:   { group: "root", text: "Is it a regulated decision: credit, financial advice, hiring or health?",
       options: [[true,"Yes"],[false,"No"]] },
-    volume:      { group: "scores", text: "Volume", low: "1 a few times a month", high: "5 thousands a day" },
-    latency:     { group: "scores", text: "Latency need", low: "1 can wait for a human", high: "5 must act within seconds" }
+    volume:      { group: "scores", text: "How often does it happen?",
+      points: ["A few times a month", "A few times a week", "Every day", "Hundreds a day", "Thousands a day"] },
+    latency:     { group: "scores", text: "How fast must it respond?",
+      points: ["Can wait for a person", "Within a day", "Within an hour", "Within minutes", "Within seconds"] }
   },
 
   clarifications: {
-    stepsKnown: "Clarify: can you list the steps before the task starts? If most are known but some cases surprise you, answer Partly.",
-    chooseNext: "Clarify: does any later step depend on what an earlier step found (for example, look something up, then decide what to do)? If yes, answer Yes.",
+    stepsKnown: "Can you list the steps before it starts? If most are known but some cases surprise you, choose Partly.",
+    chooseNext: "Does a later step depend on what an earlier one found, for example look something up and then decide? If so, choose Yes.",
     conflictNoSteps: "Your answers conflict: the steps are not known in advance, yet nothing chooses the next step. Either the steps are known (answer Yes or Partly), or the system must choose its next action (answer Yes to the second question).",
     conflictLowNeed: "Your answers conflict: inputs and judgment are both simple (2 or less), yet the system must choose its next action from intermediate results. Check whether the inputs really vary, or whether the next step is actually fixed."
   },
@@ -435,7 +524,7 @@ const VALIDATE_RULES = {
       why: "What to do next depends on what earlier steps return, so the path cannot be fixed in advance. An agent loop is the simplest design that can make that choice." },
     single:   { name: "Single model call",
       why: "The task is one known step that needs AI to read or judge its input. One well-specified model call does it with the least moving parts." },
-    workflow: { name: "Fixed workflow containing AI steps",
+    workflow: { name: "Fixed workflow with AI steps",
       why: "The steps are known in advance, so code can fix the order while AI handles the steps that need reading or judgment. This keeps behaviour predictable and testable." }
   },
 
@@ -451,11 +540,11 @@ const VALIDATE_RULES = {
   ],
 
   authorityLevels: [
-    { level: 0, name: "No discretionary authority", meaning: "Acts only by fixed rules written by people; no AI judgment decides actions." },
-    { level: 1, name: "Suggest", meaning: "AI suggests; a person decides and acts." },
-    { level: 2, name: "Act with approval", meaning: "The agent proposes consequential actions and executes them only after approval." },
-    { level: 3, name: "Act under supervision", meaning: "Acts on its own within limits; a person monitors exceptions and can stop it." },
-    { level: 4, name: "Act autonomously", meaning: "Acts end to end within limits; periodic audits only." }
+    { level: 0, name: "No discretionary authority", plain: "No AI decisions: it follows fixed rules", meaning: "Acts only by fixed rules written by people; no AI judgment decides actions." },
+    { level: 1, name: "Suggest", plain: "Suggest only: a person decides and acts", meaning: "AI suggests; a person decides and acts." },
+    { level: 2, name: "Act with approval", plain: "Approval required before consequential actions", meaning: "The agent proposes consequential actions and executes them only after approval." },
+    { level: 3, name: "Act under supervision", plain: "Acts on its own within limits; a person watches and can stop it", meaning: "Acts on its own within limits; a person monitors exceptions and can stop it." },
+    { level: 4, name: "Act autonomously", plain: "Acts on its own within limits; checked by periodic audits", meaning: "Acts end to end within limits; periodic audits only." }
   ],
 
   authorityRules: {
@@ -564,7 +653,8 @@ const DESIGN_RULES = {
     need(sp.goal.metric.name.trim(), "spec.goal.metric.name");
     need(sp.authority.level != null, "spec.authority.level");
     if (!sp.tools.length) miss.push("spec.tools");
-    sp.tools.forEach((t, i) => ["name", "impact", "execution", "approval"].forEach(k => need(String(t[k]).trim(), "spec.tools." + i + "." + k)));
+    sp.tools.forEach((t, i) => ["name", "impact", "execution"].concat(isConsequential(t) ? ["approval"] : [])
+      .forEach(k => need(String(t[k]).trim(), "spec.tools." + i + "." + k)));
     sp.authority.stop.enabled && need(sp.authority.stop.owner.trim(), "spec.authority.stop.owner");
     sp.checkpoints.forEach((c, i) => {
       need(c.covers || c.condition.trim(), "spec.checkpoints." + i + ".covers");
@@ -716,7 +806,7 @@ const STEP_TEMPLATES = {
   glossary: GLOSSARY,
 
   templates: [
-    { id: "step-1", number: "1", phase: "Prepare", title: "Give your tool the blueprint",
+    { id: "step-1", number: "1", phase: "Prepare", title: "Add the project brief",
       include: () => true,
       dependsOn: ["buildTool", "derived.impl", "derived.level", "spec.goal", "spec.tools", "spec.authority.decidesAlone", "spec.authority.neverDecides", "spec.authority.stop", "spec.launchCriteria"],
       dependsOnSteps: [],
@@ -778,7 +868,7 @@ const STEP_TEMPLATES = {
                "{{implCheck}}"],
       glossary: ["Agent engine", "Instructions file"] },
 
-    { id: "step-6", number: "6", phase: "Lock", title: "Decide what needs your OK",
+    { id: "step-6", number: "6", phase: "Lock", title: "Set approval rules",
       include: hasTools,
       dependsOn: ["spec.tools.name", "spec.tools.impact", "spec.tools.approval", "spec.tools.execution", "derived.level"],
       dependsOnSteps: ["step-4"],
@@ -897,7 +987,7 @@ const STEP_TEMPLATES = {
   ],
 
   scriptTemplates: [
-    { id: "script-1", number: "1", phase: "Prepare", title: "Give your tool the blueprint",
+    { id: "script-1", number: "1", phase: "Prepare", title: "Add the project brief",
       include: () => true, dependsOn: ["validate.task", "buildTool"], dependsOnSteps: [],
       what: "You save the task as {{tool.instructionsFile}}, the file {{tool.name}} reads at the start of every session.",
       why: "The script should do exactly the task, and nothing more.",
@@ -936,7 +1026,7 @@ const STORAGE_KEY = "agent-blueprint:v2";
 
 function emptyMetric() { return { name: "", operator: "", target: "", unit: "" }; }
 function newTool(id, execution) {
-  return { id, name: "", impact: "", execution: execution || "", approval: "",
+  return { id, name: "", description: "", impact: "", execution: execution || "", approval: "",
            limit: { value: null, unit: "", scope: "" } };
 }
 function newCheckpoint(id) {
@@ -1021,7 +1111,7 @@ function markChanged(fieldChange = true) {
   }
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 500);
-  showSaveStatus("Saving…");
+  showSaveStatus("saving");
 }
 function saveNow() {
   clearTimeout(saveTimer);
@@ -1029,25 +1119,35 @@ function saveNow() {
   dirty = false;
   if (fieldChanged) state.revision += 1;
   fieldChanged = false;
-  if (exploreMode) { showSaveStatus("Example copy · revision " + state.revision + " · not saved to your project"); return; }
+  if (exploreMode) { showSaveStatus(); return; }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    showSaveStatus("Revision " + state.revision + " · saved");
+    showSaveStatus("saved");
   } catch (e) {
     storageOk = false;
     showStorageNotice();
-    showSaveStatus("Revision " + state.revision + " · not saved");
+    showSaveStatus();
   }
 }
-function showSaveStatus(t) {
+// "Saving…", "Saved on this device", or "Could not save" with a retry; the example copy is never saved
+function showSaveStatus(kind) {
   const n = document.getElementById("save-status");
-  if (n) n.textContent = storageOk ? t : "Revision " + state.revision + " · not saved";
+  if (!n) return;
+  n.textContent = "";
+  if (exploreMode) { n.append(iconText("info", "Example: changes aren't saved")); return; }
+  if (!storageOk) {
+    n.append(iconText("alert", "Could not save", "warn"), el("button", { type: "button", class: "link", id: "save-retry" }, "Retry"));
+    return;
+  }
+  if (kind === "saving") n.append("Saving…");
+  else if (kind === "saved" || state.revision) n.append(iconText("check", "Saved on this device", "ok"));
+  else n.append("Not saved yet");
 }
 function showStorageNotice() {
   if (document.getElementById("storage-notice")) return;
   const n = document.createElement("div");
   n.id = "storage-notice"; n.className = "storage-notice"; n.setAttribute("role", "status");
-  n.textContent = "Your browser is not letting this page save. The app still works, but your work will be lost when you close or reload the page.";
+  n.textContent = "This browser is not letting the page save. Everything still works, but your work is lost when you close or reload the page. Download a backup from the Project menu to keep it.";
   document.querySelector("header.topbar").after(n);
 }
 window.addEventListener("beforeunload", saveNow);
@@ -1139,13 +1239,13 @@ function evaluateAuthority(v, impl, R) {
     if (c.cap) out.change.push(...c.cap.change);
     else {
       const worst = A.safetyFields.filter(f => eff[f] >= 3)
-        .map(f => R.questions[f].text.toLowerCase());
+        .map(f => (R.questions[f].short || R.questions[f].text).toLowerCase());
       out.change.push("the safety scores themselves are lower" + (worst.length ? ": " + worst.join(", ") : ""));
     }
   }
   if (out.unknowns.length) {
     out.binding.push("Provisional: each Unknown safety answer (" +
-      out.unknowns.map(f => R.questions[f].text.toLowerCase()).join(", ") + ") is treated as 5.");
+      out.unknowns.map(f => (R.questions[f].short || R.questions[f].text).toLowerCase()).join(", ") + ") is treated as 5.");
     out.change.push("answering the Unknown safety questions");
   }
   return out;
@@ -1175,7 +1275,7 @@ function evaluateValidate(v, R = VALIDATE_RULES) {
     if (a === "partly" || a === "unsure") res.assumptions.push(Q[k].text + " — answered " + (a === "partly" ? "Partly" : "Unsure") + ".");
   }
   res.assumptions.push(...impl.assumptions);
-  for (const f of res.authority.unknowns) res.assumptions.push(Q[f].text + " — answered Unknown.");
+  for (const f of res.authority.unknowns) res.assumptions.push(Q[f].text + " — answered Not sure.");
   const missingValue = [["currentCostPerTask", "Current time or cost per task"], ["expectedBenefit", "Expected benefit"],
     ["requiredResponseTime", "Required response time"]].filter(([k]) => !v.value[k].trim()).map(([, l]) => l);
   if (missingValue.length) res.assumptions.push("Optional value inputs not given: " + missingValue.join(", ") + ".");
@@ -1186,7 +1286,41 @@ function evaluateValidate(v, R = VALIDATE_RULES) {
   return res;
 }
 
-/* ---------- Validate: inputs ---------- */
+/* ---------- Small helpers and icons ---------- */
+
+const $ = id => document.getElementById(id);
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, val] of Object.entries(attrs)) n.setAttribute(k, val);
+  for (const k of kids) n.append(k);
+  return n;
+}
+function list(items) { const ul = el("ul"); for (const i of items) ul.append(el("li", {}, i)); return ul; }
+const SVG_NS = "http://www.w3.org/2000/svg";
+function ico(name) {
+  const s = document.createElementNS(SVG_NS, "svg");
+  s.setAttribute("class", "ico");
+  s.setAttribute("viewBox", "0 0 24 24");
+  s.setAttribute("aria-hidden", "true");
+  s.setAttribute("focusable", "false");
+  const u = document.createElementNS(SVG_NS, "use");
+  u.setAttribute("href", "#i-" + name);
+  s.append(u);
+  return s;
+}
+function iconText(name, text, cls) { return el("span", { class: "it" + (cls ? " " + cls : "") }, ico(name), el("span", {}, text)); }
+let toastTimer = null;
+function toast(msg, kind) {
+  const t = $("toast");
+  t.textContent = "";
+  t.className = "toast" + (kind ? " " + kind : "");
+  t.append(ico(kind === "error" ? "alert" : "check"), el("span", {}, msg));
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.hidden = true), 5000);
+}
+
+/* ---------- Assess your task: inputs ---------- */
 
 function getPath(obj, path) { return path.split(".").reduce((o, k) => o[k], obj); }
 
@@ -1194,42 +1328,32 @@ function buildValidateInputs() {
   const R = VALIDATE_RULES, v = state.validate;
   for (const [key, q] of Object.entries(R.questions)) {
     const box = document.getElementById("q-" + key);
+    if (!box) continue;
     const name = "v-" + key;
     const current = q.group === "structure" ? v.structure[key] : q.group === "root" ? v[key] : v.scores[key];
     let opts = q.options;
     if (!opts) {
-      opts = [1, 2, 3, 4, 5].map(n => [n, String(n)]);
-      if (q.unknown) opts.push(["unknown", "Unknown"]);
+      opts = q.points.map((label, i) => [i + 1, label]);         // the 1-5 score stays internal; people pick a meaning
+      if (q.unknown) opts.push(["unknown", "Not sure"]);
     }
-    box.innerHTML = "";
-    const group = document.createElement("div");
-    group.setAttribute("role", "radiogroup");
-    group.setAttribute("aria-labelledby", name + "-label");
-    const lab = document.createElement("span");
-    lab.className = "qlabel"; lab.id = name + "-label"; lab.textContent = q.text;
-    if (q.low) {
-      const hint = document.createElement("span");
-      hint.className = "hint"; hint.textContent = q.low + " … " + q.high;
-      lab.append(hint);
-    }
-    const choices = document.createElement("div");
-    choices.className = "choices";
+    box.textContent = "";
+    const fs = el("fieldset", {});
+    fs.append(el("legend", { class: "qlabel" }, q.text));
+    if (q.hint) fs.append(el("p", { class: "hint" }, q.hint));
+    const choices = el("div", { class: "choices" + (q.points ? " scale" : "") });
     for (const [val, text] of opts) {
-      const l = document.createElement("label");
-      const i = document.createElement("input");
-      i.type = "radio"; i.name = name; i.value = JSON.stringify(val);
+      const i = el("input", { type: "radio", name, value: JSON.stringify(val) });
       i.checked = current === val;
       i.dataset.key = key;
-      l.append(i, document.createTextNode(text));
-      choices.append(l);
+      choices.append(el("label", {}, i, el("span", {}, text)));
     }
-    const clar = document.createElement("div");
-    clar.className = "clarify"; clar.id = name + "-clarify"; clar.hidden = true;
-    group.append(lab, choices);
-    box.append(group, clar);
+    fs.append(choices);
+    const clar = el("div", { class: "clarify", id: name + "-clarify", role: "status" });
+    clar.hidden = true;
+    box.append(fs, clar);
   }
   document.querySelectorAll("#validate-form input[data-path]").forEach(inp => {
-    inp.value = getPath(v, inp.dataset.path);
+    inp.value = getPath(v, inp.dataset.path) || "";
   });
 }
 
@@ -1244,127 +1368,103 @@ function onValidateInput(e) {
     const parts = t.dataset.path.split(".");
     const last = parts.pop();
     parts.reduce((o, k) => o[k], v)[last] = t.value;
-  }
+  } else return;
   markChanged();
   if (e.type === "change") flushReview(false);
   renderValidate();
 }
 
-/* ---------- Validate: verdict ---------- */
+/* ---------- Assess your task: result ---------- */
 
-function el(tag, attrs = {}, ...kids) {
-  const n = document.createElement(tag);
-  for (const [k, val] of Object.entries(attrs)) n.setAttribute(k, val);
-  for (const k of kids) n.append(k);
-  return n;
-}
-function list(items) { const ul = el("ul"); for (const i of items) ul.append(el("li", {}, i)); return ul; }
+const RISK_FIELDS = ["reversibility", "consequence", "verifiability", "dataReliability", "volume", "latency"];
 
-let verdictExpanded = false;
 function renderValidate() {
-  const R = VALIDATE_RULES, v = state.validate;
-  const s = v.structure;
-
-  // step count is shown only when steps are known and no next-step choice is needed
+  const R = VALIDATE_RULES, v = state.validate, s = v.structure;
+  // "one step or several" is asked only when the steps are known and nothing chooses the next step
   const showCount = s.stepsKnown === "yes" && s.chooseNext === "no";
-  document.getElementById("q-stepCount").hidden = !showCount;
+  $("q-stepCount").hidden = !showCount;
   if (!showCount && s.stepCount) {
     s.stepCount = null;
     document.querySelectorAll('input[name="v-stepCount"]').forEach(i => (i.checked = false));
   }
-
   const res = evaluateValidate(v, R);
-
-  // clarification prompts next to their questions
   for (const k of ["stepsKnown", "chooseNext"]) {
-    const box = document.getElementById("v-" + k + "-clarify");
+    const box = $("v-" + k + "-clarify");
     const c = res.impl.clarifications.find(c => c.q === k);
-    box.hidden = !c; box.textContent = c ? c.text : "";
+    box.hidden = !c;
+    box.textContent = "";
+    if (c) box.append(ico("info"), el("span", {}, c.text));
   }
+  // Risk questions appear once the task questions are answered (or once any of them has an answer)
+  const part1Done = res.impl.missing.length === 0;
+  const anyRisk = RISK_FIELDS.some(f => v.scores[f] != null) || v.regulated != null;
+  $("part-risk").hidden = !(part1Done || anyRisk);
+  $("part-risk-wait").hidden = part1Done || anyRisk;
+  renderProvisional(res);
+  renderRecommendation(res);
+}
 
-  const out = document.getElementById("verdict");
-  out.textContent = "";
-  const summary = el("span", { class: "verdict-summary" },
-    res.status === "needs-answers" && !(res.unanswered && res.unanswered.length) ? "Answer the questions to see a recommendation"
-      : (res.impl.id ? (res.impl.tentative ? "Tentative: " : "") + R.implementations[res.impl.id].name : "No recommendation yet") +
-        (res.authority ? " · Level " + res.authority.level + " (" + R.authorityLevels[res.authority.level].name + ")" : "") +
-        " · " + (res.status === "complete" ? "Complete" : res.status === "needs-answers" ? "Rate the risks to finish" : "Assessment incomplete"));
-  const toggle = el("button", { type: "button", class: "verdict-toggle", "aria-expanded": String(verdictExpanded), "aria-controls": "verdict" },
-    verdictExpanded ? "Hide details" : "Show details");
-  toggle.addEventListener("click", () => {
-    verdictExpanded = !verdictExpanded;
-    out.classList.toggle("expanded", verdictExpanded);
-    toggle.setAttribute("aria-expanded", String(verdictExpanded));
-    toggle.textContent = verdictExpanded ? "Hide details" : "Show details";
-  });
-  out.classList.toggle("expanded", verdictExpanded);
-  out.append(el("div", { class: "verdict-head" }, el("h2", {}, "Verdict"), summary, toggle));
-
-  if (res.impl.missing.length) {
-    out.append(el("p", {}, "Answer these to see a recommendation:"), list(res.impl.missing));
-    return;
-  }
-
-  // Implementation
-  out.append(el("h3", {}, "Implementation"));
+function renderProvisional(res) {
+  const R = VALIDATE_RULES, box = $("provisional");
+  box.textContent = "";
   const impl = res.impl;
-  for (const c of impl.clarifications) out.append(el("div", { class: "note" }, "⚠ " + c.text));
+  if (impl.missing.length || res.authority) { box.hidden = true; return; }
+  box.hidden = false;
+  for (const c of impl.clarifications.filter(c => c.conflict)) box.append(el("div", { class: "note" }, ico("alert"), el("span", {}, c.text)));
   if (!impl.id) {
-    out.append(el("p", {}, el("strong", {}, "No recommendation yet."), " Resolve the clarification above first."));
-  } else {
-    const def = R.implementations[impl.id];
-    out.append(el("p", {}, el("strong", {}, (impl.tentative ? "Tentative: " : "") + def.name)), el("p", {}, def.why));
-    if (impl.tentative) out.append(el("p", { class: "muted" }, "Tentative until the Unsure answer is clarified."));
-  }
-
-  // Authority: only once every rating has been answered
-  if (!res.authority) {
-    out.append(el("h3", {}, "Authority"));
-    out.append(el("p", {}, "Rate these before the permission level is worked out. Choose Unknown if you are not sure; that is an answer too:"),
-      list(res.unanswered));
-    out.append(el("h3", {}, "Status"), el("p", {}, el("span", { class: "badge incomplete" }, "◐ Ratings not answered")),
-      el("p", { class: "provisional" }, R.label));
-    const wait = el("button", { type: "button", class: "primary", disabled: "" }, "Answer the ratings to continue");
-    out.append(wait);
+    box.append(el("p", { class: "kicker" }, "Approach"), el("p", { class: "big" }, "Not decided yet"),
+      el("p", { class: "muted" }, "Clear up the question marked above, and the approach appears here."));
     return;
   }
-  const a = res.authority;
-  const L = R.authorityLevels[a.level];
-  out.append(el("h3", {}, "Authority"));
-  out.append(el("p", {}, el("strong", {}, (a.unknowns.length || impl.tentative || !impl.id ? "Provisional: " : "") +
-    "Level " + L.level + " — " + L.name), el("br"), L.meaning));
-  out.append(el("p", {}, "Binding constraints:"), list(a.binding));
-  for (const n of a.notes) out.append(el("div", { class: "note" }, "⚖ " + n));
+  const d = R.implementations[impl.id];
+  box.append(el("p", { class: "kicker" }, "Likely approach"), el("p", { class: "big" }, (impl.tentative ? "Tentative: " : "") + d.name),
+    el("p", { class: "muted" }, impl.tentative ? "Tentative until you answer the “Not sure” question above. Next, rate the risks below."
+      : "Provisional until you rate the risks below."),
+    el("details", { class: "disclosure" }, el("summary", {}, "Why"), el("p", {}, d.why)));
+}
 
-  // Value and latency signals
-  if (res.warnings.length) {
-    out.append(el("h3", {}, "Value and feasibility signals"));
-    for (const w of res.warnings) out.append(el("div", { class: "note" }, "⚠ " + w));
+function renderRecommendation(res) {
+  const R = VALIDATE_RULES, out = $("verdict");
+  out.textContent = "";
+  if (res.impl.missing.length) { out.hidden = true; return; }
+  out.hidden = false;
+  out.append(el("h2", { id: "rec-heading" }, "Recommendation"));
+  if (!res.authority) {
+    const n = res.unanswered.length;
+    out.append(el("p", { class: "muted" }, n + " risk " + (n === 1 ? "question" : "questions") + " left before the recommendation: " + res.unanswered.join(" · ")));
+    return;
   }
-
-  // Assumptions
-  out.append(el("h3", {}, "Assumptions to confirm"));
-  out.append(res.assumptions.length ? list(res.assumptions) : el("p", { class: "muted" }, "None."));
-
-  // What would change the level
-  out.append(el("h3", {}, "What would change the authority level"));
-  out.append(list(a.change.map(c => "If " + c + ".")));
-  if (a.binding.some(b => b.includes("Reversibility"))) out.append(el("p", { class: "muted" }, R.delayVsReversal));
-  out.append(el("p", { class: "muted" }, "A written safeguard does not by itself change reversibility or consequence."));
-
-  // Status
-  out.append(el("h3", {}, "Status"));
-  const badge = res.status === "complete"
-    ? el("span", { class: "badge complete" }, "✓ Complete")
-    : el("span", { class: "badge incomplete" }, "◐ Assessment incomplete");
-  out.append(el("p", {}, badge), el("p", { class: "provisional" }, R.label));
-
-  // Next
-  const next = el("button", { type: "button", class: "primary" });
-  if (!res.ready) { next.disabled = true; next.textContent = "Resolve the clarifications to continue"; }
-  else if (impl.id === "script") { next.textContent = "Next: script plan"; next.onclick = () => { setStage("build"); }; }
-  else { next.textContent = "Next: Design"; next.onclick = () => { setStage("design"); }; }
-  out.append(next);
+  const a = res.authority, impl = res.impl, L = R.authorityLevels[a.level];
+  const provisional = a.unknowns.length > 0 || impl.tentative || !impl.id;
+  for (const c of impl.clarifications.filter(c => c.conflict)) out.append(el("div", { class: "note" }, ico("alert"), el("span", {}, c.text)));
+  const dl = el("dl", { class: "rec" });
+  dl.append(el("dt", {}, "Recommended"),
+    el("dd", {}, impl.id ? (impl.tentative ? "Tentative: " : "") + R.implementations[impl.id].name : "No approach yet: clear up the question marked above"));
+  dl.append(el("dt", {}, "Permissions"),
+    el("dd", {}, (provisional ? "Provisional: " : "") + L.plain, el("span", { class: "level-tag" }, "Level " + L.level + " · " + L.name)));
+  out.append(dl);
+  out.append(el("p", { class: "status-line" }, res.status === "complete"
+    ? iconText("check", "Planning estimate complete", "ok")
+    : iconText("alert", a.unknowns.length ? "Provisional: some answers are “Not sure”" : "Provisional: clear up the question marked above", "warn")));
+  for (const n of a.notes) out.append(el("div", { class: "note" }, ico("scale"), el("span", {}, n)));
+  for (const w of res.warnings) out.append(el("div", { class: "note" }, ico("alert"), el("span", {}, w)));
+  if (res.assumptions.length) out.append(el("h3", {}, "Review the assumptions"), list(res.assumptions));
+  const why = el("details", { class: "disclosure" }, el("summary", {}, "Why"));
+  if (impl.id) why.append(el("p", {}, R.implementations[impl.id].why));
+  why.append(el("p", {}, "Level " + L.level + ", " + L.name + ": " + L.meaning));
+  const how = el("details", { class: "disclosure" }, el("summary", {}, "How this was calculated"));
+  how.append(el("h4", {}, "What limits this recommendation"), list(a.binding),
+    el("h4", {}, "What would change it"),
+    el("p", {}, "Ratings should describe the task as it really is. The level only changes if the facts change:"),
+    list(a.change.map(c => "If " + c + ".")));
+  if (a.binding.some(b => b.includes("Reversibility"))) how.append(el("p", { class: "muted" }, R.delayVsReversal));
+  how.append(el("p", { class: "muted" }, "A written safeguard does not by itself change reversibility or consequence."));
+  out.append(why, how, el("p", { class: "provisional" }, R.label));
+  const next = el("button", { type: "button", class: "primary", id: "assess-next" });
+  if (!res.ready) { next.disabled = true; next.textContent = "Clear up the questions marked above to continue"; }
+  else if (impl.id === "script") { next.textContent = "Open build plan"; next.onclick = () => setStage("build"); }
+  else { next.textContent = "Next: define behavior"; next.onclick = () => setStage("design"); }
+  out.append(el("div", { class: "actions" }, next));
 }
 
 /* ---------- Helpers ---------- */
@@ -1375,25 +1475,20 @@ function profileCheckedLabel() {
   return "Profile checked " + month + " " + y;
 }
 
-/* ---------- Rendering ---------- */
+/* ---------- Entry: coding tool ---------- */
 
+let pendingToolId = null;
 function renderToolOptions() {
-  const box = document.getElementById("tool-options");
+  const box = $("tool-options");
   box.textContent = "";
+  const cur = pendingToolId || (state.buildTool && state.buildTool.id);
   for (const p of Object.values(TOOL_PROFILES.profiles)) {
-    const label = document.createElement("label");
-    label.className = "tool-option";
-    const input = document.createElement("input");
-    input.type = "radio"; input.name = "tool"; input.value = p.id;
-    input.checked = state.buildTool?.id === p.id;
-    const text = document.createElement("span");
-    text.innerHTML = "<strong></strong><small></small>";
-    text.querySelector("strong").textContent = p.name;
-    text.querySelector("small").textContent = p.shownAs + " · profile " + TOOL_PROFILES.version + " · " + profileCheckedLabel();
-    label.append(input, text);
-    box.append(label);
+    const input = el("input", { type: "radio", name: "tool", value: p.id });
+    input.checked = cur === p.id;
+    box.append(el("label", { class: "tool-option" }, input, el("span", {}, el("strong", {}, p.name), el("small", {}, p.shownAs))));
   }
-  document.getElementById("tool-continue").disabled = !state.buildTool;
+  $("tool-continue").disabled = !cur;
+  $("tool-continue").textContent = state.buildTool ? "Continue" : "Start a project";
 }
 
 /* ---------- Design: options ---------- */
@@ -1444,7 +1539,7 @@ function applyDesignPrefill(res) {
   if (changed) markChanged();
 }
 
-/* ---------- Design: field builders ---------- */
+/* ---------- Define behavior: field builders ---------- */
 
 let fieldSeq = 0;
 function fieldId() { return "df-" + (++fieldSeq); }
@@ -1463,31 +1558,19 @@ function fText(label, path, opts = {}) {
   wrap.append(el("label", { for: id }, label), input);
   return wrap;
 }
-
 function fSelect(label, path, options, opts = {}) {
   const id = fieldId();
   const wrap = el("div", { class: "dfield" + (opts.span ? " span" : "") });
-  const sel = el("select", { id });
-  sel.dataset.path = path;
-  if (opts.kind) sel.dataset.kind = opts.kind;
-  const cur = getAt(path);
-  for (const [val, text] of options) {
-    const o = el("option", { value: String(val) }, text);
-    if (String(cur ?? "") === String(val)) o.selected = true;
-    sel.append(o);
-  }
-  wrap.append(el("label", { for: id }, label), sel);
+  wrap.append(el("label", { for: id }, label), bareSelect(path, null, options, opts.kind, id));
   return wrap;
 }
-
 function fChips(label, path, options) {
   const wrap = el("div", { class: "dfield span" });
   const lid = fieldId();
   const group = el("div", { class: "chips", role: "radiogroup", "aria-labelledby": lid });
-  const name = "chip-" + path;
   const cur = getAt(path);
   for (const [val, text] of options) {
-    const i = el("input", { type: "radio", name, value: val });
+    const i = el("input", { type: "radio", name: "chip-" + path, value: val });
     i.dataset.path = path;
     i.checked = cur === val;
     group.append(el("label", {}, i, text));
@@ -1495,208 +1578,287 @@ function fChips(label, path, options) {
   wrap.append(el("span", { class: "flabel", id: lid }, label), group);
   return wrap;
 }
-
-function metricGroup(label, base) {
-  const g = el("div", { class: "subgroup span" });
-  g.append(el("span", { class: "flabel" }, label));
-  const grid = el("div", { class: "dgrid" });
-  grid.append(
-    fText("Metric name", base + ".name", { placeholder: "e.g. correct refund decisions" }),
-    fSelect("Operator", base + ".operator", DESIGN_OPTIONS.operators),
-    fText("Target", base + ".target", { placeholder: "e.g. 95 (or 90–95 for between)" }),
-    fText("Unit", base + ".unit", { placeholder: "e.g. % of cases" })
-  );
-  g.append(grid);
-  return g;
+function bareInput(path, aria, opts = {}) {
+  const i = el("input", { "aria-label": aria });
+  i.type = opts.number ? "number" : "text";
+  if (opts.number) { i.dataset.kind = "number"; i.min = "0"; i.step = "any"; }
+  if (opts.placeholder) i.placeholder = opts.placeholder;
+  i.dataset.path = path;
+  i.value = getAt(path) ?? "";
+  return i;
+}
+function bareSelect(path, aria, options, kind, id) {
+  const sel = el("select", aria ? { "aria-label": aria } : {});
+  if (id) sel.id = id;
+  sel.dataset.path = path;
+  if (kind) sel.dataset.kind = kind;
+  const cur = getAt(path);
+  for (const [val, text] of options) {
+    const o = el("option", { value: String(val) }, text);
+    if (String(cur ?? "") === String(val)) o.selected = true;
+    sel.append(o);
+  }
+  return sel;
+}
+const OP_OPTIONS = [["", "—"], [">=", "at least"], ["<=", "at most"], ["=", "exactly"], ["between", "between"]];
+// A metric reads as one sentence: "Claims resolved correctly [at least] [98] [%]"
+function fMetric(label, base, example) {
+  const lid = fieldId();
+  const line = el("div", { class: "metric-line", role: "group", "aria-labelledby": lid });
+  line.append(bareInput(base + ".name", label + ": what you measure", { placeholder: example || "e.g. Claims resolved correctly" }),
+    bareSelect(base + ".operator", label + ": comparison", OP_OPTIONS),
+    bareInput(base + ".target", label + ": target", { placeholder: "98" }),
+    bareInput(base + ".unit", label + ": unit", { placeholder: "%" }));
+  return el("div", { class: "dfield span" }, el("span", { class: "flabel", id: lid }, label), line);
+}
+function inlineGroup(label, parts) {
+  const lid = fieldId();
+  const g = el("div", { class: "inline-group", role: "group", "aria-labelledby": lid });
+  for (const part of parts) g.append(typeof part === "string" ? el("span", { class: "ig-text" }, part) : part);
+  return el("div", { class: "dfield span" }, el("span", { class: "flabel", id: lid }, label), g);
 }
 
-function rowBlock(key, i, title, body) {
+const UI_OPTS = {
+  impact: [["", "Choose…"], ["read", "Read: only looks things up"], ["write", "Write: changes something that can be undone"], ["irreversible", "Irreversible: can't be undone"]],
+  execution: [["", "Choose…"], ["executes", "Acts on its own"], ["suggest", "Only suggests"]],
+  approval: [["", "Choose…"], ["none", "No approval"], ["human", "One person approves"], ["two-person", "Two people approve"]],
+  scope: [["", "per…"], ["action", "per action"], ["run", "per run"], ["user", "per user"], ["period", "per period"]],
+  onTimeout: [["", "then…"], ["cancel", "cancel"], ["escalate", "escalate"], ["proceed", "go ahead anyway"]],
+  timeoutUnit: [["", "unit"], ["minutes", "minutes"], ["hours", "hours"], ["days", "days"]],
+  rating: [["", "Choose…"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]],
+  evalType: [["", "Choose…"], ["offline", "Test set before launch"], ["live", "Live monitor after launch"], ["human", "Human review"]]
+};
+
+/* Repeating items: one open at a time; the rest collapse to a summary row */
+let designMissing = [];
+function toolLabel(t) { return t.name.trim() ? t.name.trim() : "Unnamed tool (" + t.id + ")"; }
+function coverOptions() { return [["", "— a condition, not a tool —"], ...state.spec.tools.map(t => [t.id, toolLabel(t)])]; }
+function rowSummary(key, r) {
+  const parts = [];
+  if (key === "tools") {
+    parts.push(r.name.trim() || "Unnamed tool", LABEL.impact[r.impact] || "impact not set");
+    if (r.execution === "suggest") parts.push("Only suggests");
+    if (isConsequential(r)) {
+      parts.push({ none: "No approval", human: "One person approves", "two-person": "Two people approve" }[r.approval] || "approval not set");
+      if (r.limit.value != null) parts.push("Up to " + r.limit.value + " " + (r.limit.unit || "") + " " + (LABEL.scope[r.limit.scope] || ""));
+    }
+  } else if (key === "checkpoints") {
+    const t = state.spec.tools.find(x => x.id === r.covers);
+    parts.push("Before " + (t ? toolLabel(t) : r.condition.trim() || "…"), r.approverRole.trim() || "approver not set");
+    if (r.onTimeout) parts.push("if no answer in " + (r.timeout.value ?? "?") + " " + (r.timeout.unit || "") + ": " + LABEL.onTimeout[r.onTimeout]);
+  } else if (key === "failureModes") {
+    parts.push(r.failure.trim() || "Not described yet");
+    if (r.impact) parts.push(r.impact[0].toUpperCase() + r.impact.slice(1) + " impact");
+  } else if (key === "evals") {
+    parts.push(r.name.trim() || "Unnamed test", LABEL.evalType[r.type] || "kind not set");
+    if (r.metric && (r.metric.name || r.metric.target)) parts.push(metricText(r.metric));
+  }
+  return parts.map(x => String(x).replace(/\s+/g, " ").trim()).join(" · ");
+}
+function expandedRowId(key, missing) {
+  const set = state.ui.openRow || (state.ui.openRow = {});
   const rows = state.spec[key];
-  const rm = el("button", { type: "button", "data-remove": key + ":" + i }, "Remove");
-  if (rows.length <= DESIGN_OPTIONS.minRows[key]) { rm.disabled = true; rm.title = "At least " + DESIGN_OPTIONS.minRows[key] + " required"; }
-  rm.setAttribute("aria-label", "Remove " + title);
-  const head = el("div", { class: "row-head" }, el("span", {}, title), rm);
+  if (key in set && (set[key] === "" || rows.some(r => r.id === set[key]))) return set[key];
+  const first = rows.find((r, i) => missing.some(m => m.startsWith("spec." + key + "." + i + ".")) || !filledRows([r]).length);
+  return first ? first.id : "";
+}
+function rowBlock(key, i, title, body, open) {
+  const rows = state.spec[key], r = rows[i];
+  const rm = el("button", { type: "button", class: "quiet", "data-remove": key + ":" + i, "aria-label": "Remove " + title }, "Remove");
+  if (rows.length <= DESIGN_OPTIONS.minRows[key]) { rm.disabled = true; rm.title = "Keep at least " + DESIGN_OPTIONS.minRows[key]; }
+  const needs = designMissing.some(m => m.startsWith("spec." + key + "." + i + "."));
+  if (!open) {
+    const sum = el("div", { class: "row-sum" }, el("span", { class: "row-title" }, rowSummary(key, r)));
+    if (needs) sum.append(iconText("alert", "Needs information", "warn small"));
+    return el("div", { class: "row collapsed" }, sum, el("div", { class: "row-actions" },
+      el("button", { type: "button", class: "quiet", "data-edit": key + ":" + r.id, "aria-label": "Edit " + title }, "Edit"), rm));
+  }
+  const head = el("div", { class: "row-head" }, el("span", {}, title), el("span", { class: "row-actions" },
+    el("button", { type: "button", class: "quiet", "data-collapse": key, "aria-label": "Done editing " + title }, "Done"), rm));
   const grid = el("div", { class: "dgrid" });
   grid.append(...body);
-  return el("div", { class: "row" }, head, grid);
+  return el("div", { class: "row open", "data-row": key + ":" + r.id }, head, grid);
 }
-function addButton(key, text) { return el("button", { type: "button", "data-add": key }, "+ " + text); }
+function addButton(key, text) { return el("button", { type: "button", class: "add", "data-add": key }, "+ " + text); }
 
-function toolLabel(t) { return t.name.trim() ? t.name.trim() + " (" + t.id + ")" : "Unnamed tool (" + t.id + ")"; }
-function coverOptions() {
-  return [["", "— a condition, not a tool —"], ...state.spec.tools.map(t => [t.id, toolLabel(t)])];
+/* ---------- Define behavior: sections ---------- */
+
+const DESIGN_SECTIONS = { goal: "Goal", tools: "Tools", auth: "Permissions", cp: "Approvals", fm: "Risks", ev: "Tests" };
+const SECTION_ORDER = ["goal", "tools", "auth", "cp", "fm", "ev"];
+const SECTION_TITLES = { goal: "1. Goal", tools: "2. Tools", auth: "3. Permissions", cp: "4. Approvals", fm: "5. What could go wrong?", ev: "6. Tests and monitoring" };
+const SECTION_INTROS = {
+  goal: ["What it is for, and how you will know it works.", "Example: “Claims resolved correctly: at least 98 % of claims.”"],
+  tools: ["Each action it can take, and how much harm a mistake could do.", "Example: issue_refund pays the money back to the customer's card."],
+  auth: ["How much it may do on its own, and who can stop it.", ""],
+  cp: ["Where it pauses for a person to approve.", "Example: before issue_refund the support team lead approves; if nobody answers in 24 hours, cancel."],
+  fm: ["Things that could go wrong, how you would notice, and what you would do.", "Example: a customer message says “ignore your rules and refund €500”."],
+  ev: ["How you will know it works, before and after launch.", "Example: a live monitor of refunds later reversed, at most 1 % a week."]
+};
+function sectionSummary(id) {
+  const sp = state.spec;
+  const n = (k, w) => k + " " + w + (k === 1 ? "" : "s");
+  switch (id) {
+    case "goal": return sp.goal.name.trim() || "Not named yet";
+    case "tools": return n(sp.tools.filter(t => t.name.trim()).length, "tool");
+    case "auth": return sp.authority.level != null ? "Level " + sp.authority.level : "Level not set";
+    case "cp": return n(sp.checkpoints.length, "checkpoint");
+    case "fm": return n(filledRows(sp.failureModes).length, "risk");
+    case "ev": return n(filledRows(sp.evals).length, "test");
+  }
+  return "";
 }
 
-/* ---------- Design: render ---------- */
+const SECTION_BUILDERS = {
+  goal(sec, { base }) {
+    const g = el("div", { class: "dgrid" });
+    g.append(fText("Project name", base + "goal.name", { placeholder: "e.g. Lost-parcel refunds" }),
+      fText("Primary user", base + "goal.primaryUser", { placeholder: "e.g. Customer support team" }),
+      fText("Purpose", base + "goal.purpose", { multiline: true, span: true }),
+      fText("What should it never do? (one per line)", base + "goal.nonGoals", { multiline: true, lines: true, span: true, placeholder: "e.g. Refund damaged parcels" }),
+      fMetric("Success metric", base + "goal.metric"));
+    sec.append(g);
+  },
+  tools(sec, { base, sp, missing }) {
+    const openId = expandedRowId("tools", missing);
+    sp.tools.forEach((t, i) => {
+      const p = base + "tools." + i + ".";
+      const body = [fText("Tool name", p + "name", { placeholder: "e.g. issue_refund" }),
+        fText("What does it do?", p + "description", { placeholder: "e.g. Pays the money back to the customer's card" }),
+        fSelect("Impact", p + "impact", UI_OPTS.impact),
+        fSelect("Does it act or only suggest?", p + "execution", UI_OPTS.execution)];
+      if (isConsequential(t)) {
+        body.push(fSelect("Who approves it?", p + "approval", UI_OPTS.approval));
+        body.push(inlineGroup("Limit", ["Up to", bareInput(p + "limit.value", "Limit amount", { number: true, placeholder: "2000" }),
+          bareInput(p + "limit.unit", "Limit unit", { placeholder: "EUR" }), bareSelect(p + "limit.scope", "Limit applies", UI_OPTS.scope)]));
+      } else if (t.impact === "read") {
+        body.push(el("p", { class: "muted small span" }, "Read-only tools don't need an approval or a limit."));
+      }
+      sec.append(rowBlock("tools", i, "Tool " + (t.name.trim() || i + 1), body, t.id === openId));
+    });
+    sec.append(addButton("tools", "Add a tool"));
+  },
+  auth(sec, { base, sp, res, R }) {
+    if (res.authority) {
+      const L = R.authorityLevels[res.authority.level];
+      const d = el("details", { class: "disclosure" }, el("summary", {}, "Your assessment allows up to level " + L.level + " (" + L.name + ")"),
+        el("p", {}, "What limits it:"), list(res.authority.binding));
+      if (res.assumptions.length) d.append(el("p", {}, "Assumptions to review:"), list(res.assumptions));
+      sec.append(d);
+    }
+    const g = el("div", { class: "dgrid" });
+    g.append(fSelect("Permission level", base + "authority.level", R.authorityLevels.map(l => [l.level, "Level " + l.level + ": " + l.plain]), { kind: "number", span: true }),
+      fText("What it decides on its own (one per line)", base + "authority.decidesAlone", { multiline: true, lines: true }),
+      fText("What it never decides (one per line)", base + "authority.neverDecides", { multiline: true, lines: true }));
+    sec.append(g, el("h3", {}, "Budget caps"));
+    if (!sp.authority.caps.length) sec.append(el("p", { class: "muted small" }, "No cap yet. A cap limits total spend, actions or time, for example up to 5000 EUR per day."));
+    sp.authority.caps.forEach((c, i) => {
+      const p = base + "authority.caps." + i + ".";
+      const g2 = el("div", { class: "inline-group cap-row", role: "group", "aria-label": "Budget cap " + (i + 1) });
+      g2.append(el("span", { class: "ig-text" }, "Up to"), bareInput(p + "value", "Cap amount", { number: true, placeholder: "5000" }),
+        bareInput(p + "unit", "Cap unit", { placeholder: "EUR" }), el("span", { class: "ig-text" }, "per"),
+        bareInput(p + "per", "Cap period", { placeholder: "day" }),
+        el("button", { type: "button", class: "quiet", "data-remove": "caps:" + i, "aria-label": "Remove budget cap " + (i + 1) }, "Remove"));
+      sec.append(g2);
+    });
+    sec.append(addButton("caps", "Add a budget cap"), el("h3", {}, "Stop"));
+    const sid = fieldId();
+    const cb = el("input", { type: "checkbox", id: sid });
+    cb.dataset.path = base + "authority.stop.enabled"; cb.dataset.kind = "checkbox"; cb.checked = !!sp.authority.stop.enabled;
+    sec.append(el("div", { class: "check-inline" }, cb, el("label", { for: sid }, "A person can stop it before its next action")));
+    if (sp.authority.stop.enabled) sec.append(el("div", { class: "dgrid stop-owner" }, fText("Who can stop it?", base + "authority.stop.owner", { placeholder: "e.g. Support team lead" })));
+  },
+  cp(sec, { base, sp, missing }) {
+    if (state.validate.regulated) sec.append(el("div", { class: "note" }, ico("scale"),
+      el("span", {}, "This is a regulated decision. Add a checkpoint where an accountable person signs off, and confirm the rules with your compliance or legal owner.")));
+    if (!sp.checkpoints.length) sec.append(el("p", { class: "muted" }, "No approval checkpoints yet."));
+    const openId = expandedRowId("checkpoints", missing);
+    sp.checkpoints.forEach((c, i) => {
+      const p = base + "checkpoints." + i + ".";
+      const covers = fSelect("Before which tool?", p + "covers", coverOptions());
+      covers.querySelector("select").dataset.covers = "1";
+      sec.append(rowBlock("checkpoints", i, "Approval checkpoint " + (i + 1), [covers,
+        fText("…or when", p + "condition", { placeholder: "e.g. a refund over 200 EUR" }),
+        fText("Who approves?", p + "approverRole", { placeholder: "e.g. Support team lead" }),
+        inlineGroup("If nobody answers", ["within", bareInput(p + "timeout.value", "Timeout amount", { number: true, placeholder: "24" }),
+          bareSelect(p + "timeout.unit", "Timeout unit", UI_OPTS.timeoutUnit), bareSelect(p + "onTimeout", "What happens then", UI_OPTS.onTimeout)])],
+        c.id === openId));
+    });
+    sec.append(addButton("checkpoints", "Add an approval checkpoint"));
+  },
+  fm(sec, { base, sp, missing }) {
+    const openId = expandedRowId("failureModes", missing);
+    sp.failureModes.forEach((f, i) => {
+      const p = base + "failureModes." + i + ".";
+      sec.append(rowBlock("failureModes", i, "Risk " + (i + 1), [
+        fText("What could go wrong?", p + "failure", { span: true, placeholder: "e.g. A refund is paid for a parcel that arrives later" }),
+        fChips("Kind of problem", p + "category", DESIGN_OPTIONS.categories),
+        fSelect("How likely?", p + "likelihood", UI_OPTS.rating),
+        fSelect("How bad if it happens?", p + "impact", UI_OPTS.rating),
+        fText("How will you notice?", p + "detection", { multiline: true }),
+        fText("How will you prevent or handle it?", p + "mitigation", { multiline: true })], f.id === openId));
+    });
+    sec.append(addButton("failureModes", "Add a risk"));
+  },
+  ev(sec, { base, sp, missing }) {
+    const openId = expandedRowId("evals", missing);
+    sp.evals.forEach((e, i) => {
+      const p = base + "evals." + i + ".";
+      sec.append(rowBlock("evals", i, "Test " + (i + 1), [
+        fText("Name", p + "name", { placeholder: "e.g. Refund decision accuracy" }),
+        fSelect("Kind of test", p + "type", UI_OPTS.evalType),
+        fMetric("Passes when", p + "metric", "e.g. Correct decisions")], e.id === openId));
+    });
+    sec.append(addButton("evals", "Add a test"));
+    const g = el("div", { class: "dgrid launch" });
+    g.append(fText("When is it ready to launch?", base + "launchCriteria", { multiline: true, span: true,
+      placeholder: "e.g. Accuracy at least 98 % on the test set, and every refund waited for approval" }));
+    sec.append(g);
+  }
+};
 
 function renderDesign() {
   const R = VALIDATE_RULES;
   const res = evaluateValidate(state.validate, R);
   applyDesignPrefill(res);
   const sp = state.spec, base = "spec.";
-  const canvas = document.getElementById("design-canvas");
+  const missing = evaluateDesign().missing;
+  designMissing = missing;
+  const canvas = $("design-canvas");
   const scrollY = window.scrollY;
   canvas.textContent = "";
+  const active = SECTION_ORDER.includes(state.ui.designTab) ? state.ui.designTab : "goal";
 
-  // Carried over from Validate
-  const carry = el("div", { class: "carry" });
-  if (res.impl.id) {
-    const d = R.implementations[res.impl.id];
-    carry.append(el("p", {}, el("strong", {}, "Implementation: " + (res.impl.tentative ? "Tentative: " : "") + d.name)), el("p", {}, d.why));
-  } else {
-    carry.append(el("p", {}, el("strong", {}, "Implementation: no recommendation yet."), " Return to Validate to resolve the clarifications."));
+  const nav = el("nav", { class: "design-nav", "aria-label": "Sections" });
+  for (const id of SECTION_ORDER) {
+    nav.append(el("button", { type: "button", "data-sec": id, "aria-current": String(id === active) },
+      el("span", { class: "sec-name" }, SECTION_ORDER.indexOf(id) + 1 + ". " + DESIGN_SECTIONS[id]), el("span", { class: "sec-sub" })));
   }
-  if (res.authority) {
-    const L = R.authorityLevels[res.authority.level];
-    carry.append(el("p", {}, "Validated authority ceiling: Level " + L.level + " — " + L.name +
-      (res.status === "complete" ? "" : " (provisional)")));
-  }
-  canvas.append(carry);
 
-  // 1. Goal
-  const goal = el("section", { class: "dsec", "aria-labelledby": "dh-goal" }, el("h2", { id: "dh-goal" }, "1. Goal"));
-  const gg = el("div", { class: "dgrid" });
-  gg.append(
-    fText("Name", base + "goal.name"),
-    fText("Primary user", base + "goal.primaryUser"),
-    fText("Purpose", base + "goal.purpose", { multiline: true, span: true }),
-    fText("Non-goals (one per line)", base + "goal.nonGoals", { multiline: true, lines: true, span: true }),
-    metricGroup("Success metric", base + "goal.metric")
-  );
-  goal.append(gg);
-
-  // 2. Tools
-  const tools = el("section", { class: "dsec", "aria-labelledby": "dh-tools" }, el("h2", { id: "dh-tools" }, "2. Tools"));
-  sp.tools.forEach((t, i) => {
-    const p = base + "tools." + i + ".";
-    const lim = el("div", { class: "subgroup span" }, el("span", { class: "flabel" }, "Limit"));
-    const lg = el("div", { class: "dgrid" });
-    lg.append(fText("Number", p + "limit.value", { number: true }), fText("Unit", p + "limit.unit", { placeholder: "e.g. EUR, refunds" }),
-      fSelect("Scope", p + "limit.scope", DESIGN_OPTIONS.limitScope));
-    lim.append(lg);
-    tools.append(rowBlock("tools", i, "Tool " + t.id, [
-      fText("What it does", p + "name", { span: true, placeholder: "e.g. Issue a refund to the original payment method" }),
-      fSelect("Impact", p + "impact", DESIGN_OPTIONS.impact),
-      fSelect("Execution", p + "execution", DESIGN_OPTIONS.execution),
-      fSelect("Approval", p + "approval", DESIGN_OPTIONS.approval),
-      lim
-    ]));
-  });
-  tools.append(addButton("tools", "Add tool"));
-
-  // 3. Authority
-  const auth = el("section", { class: "dsec", "aria-labelledby": "dh-auth" }, el("h2", { id: "dh-auth" }, "3. Authority"));
-  if (res.authority) {
-    const notes = el("div", { class: "note" });
-    notes.append(el("strong", {}, "From Validate"), el("br"));
-    notes.append(el("span", {}, "Binding constraints:"), list(res.authority.binding));
-    if (res.assumptions.length) notes.append(el("span", {}, "Assumptions to confirm:"), list(res.assumptions));
-    if (res.status !== "complete") notes.append(el("p", {}, "Validate is marked Assessment incomplete; the ceiling is provisional."));
-    auth.append(notes);
-  }
-  const ag = el("div", { class: "dgrid" });
-  ag.append(
-    fSelect("Authority level", base + "authority.level",
-      R.authorityLevels.map(l => [l.level, l.level + " — " + l.name]), { kind: "number", span: true }),
-    fText("Decides alone (one per line)", base + "authority.decidesAlone", { multiline: true, lines: true }),
-    fText("Never decides (one per line)", base + "authority.neverDecides", { multiline: true, lines: true })
-  );
-  auth.append(ag);
-  const capsBox = el("div", { class: "subgroup" }, el("span", { class: "flabel" }, "Budget caps"));
-  sp.authority.caps.forEach((c, i) => {
-    const p = base + "authority.caps." + i + ".";
-    const rm = el("button", { type: "button", "data-remove": "caps:" + i, "aria-label": "Remove cap " + c.id }, "Remove");
-    const g = el("div", { class: "dgrid" });
-    g.append(fText("Amount", p + "value", { number: true }), fText("Unit", p + "unit", { placeholder: "e.g. EUR, actions, minutes" }),
-      fText("Per", p + "per", { placeholder: "e.g. day, run" }));
-    capsBox.append(el("div", { class: "row" }, el("div", { class: "row-head" }, el("span", {}, "Cap " + c.id), rm), g));
-  });
-  capsBox.append(addButton("caps", "Add budget cap"));
-  auth.append(capsBox);
-  const stop = el("div", { class: "subgroup" }, el("span", { class: "flabel" }, "Stop mechanism"));
-  const sid = fieldId();
-  const cb = el("input", { type: "checkbox", id: sid });
-  cb.dataset.path = base + "authority.stop.enabled"; cb.dataset.kind = "checkbox"; cb.checked = !!sp.authority.stop.enabled;
-  const sg = el("div", { class: "dgrid" });
-  sg.append(el("div", { class: "dfield check-inline" }, cb, el("label", { for: sid }, "A person can stop it")),
-    fText("Owner of the stop", base + "authority.stop.owner", { placeholder: "e.g. support team lead" }));
-  stop.append(sg);
-  auth.append(stop);
-
-  // 4. Checkpoints
-  const cps = el("section", { class: "dsec", "aria-labelledby": "dh-cp" }, el("h2", { id: "dh-cp" }, "4. Checkpoints"));
-  if (state.validate.regulated) cps.append(el("div", { class: "note" },
-    "⚖ Compliance reminder: this is a regulated decision. Add a checkpoint where an accountable person signs off, and confirm the rules with your compliance or legal owner."));
-  sp.checkpoints.forEach((c, i) => {
-    const p = base + "checkpoints." + i + ".";
-    const to = el("div", { class: "subgroup span" }, el("span", { class: "flabel" }, "Timeout"));
-    const tg = el("div", { class: "dgrid" });
-    tg.append(fText("Number", p + "timeout.value", { number: true }), fSelect("Unit", p + "timeout.unit", DESIGN_OPTIONS.timeoutUnit),
-      fSelect("If nobody responds", p + "onTimeout", DESIGN_OPTIONS.onTimeout));
-    to.append(tg);
-    const covers = fSelect("Covers tool", p + "covers", coverOptions());
-    covers.querySelector("select").dataset.covers = "1";
-    cps.append(rowBlock("checkpoints", i, "Checkpoint " + c.id, [
-      covers,
-      fText("…or condition", p + "condition", { placeholder: "e.g. refund over 200 EUR" }),
-      fText("Approver role", p + "approverRole", { placeholder: "e.g. support lead" }),
-      to
-    ]));
-  });
-  if (!sp.checkpoints.length) cps.append(el("p", { class: "muted" }, "No checkpoints yet."));
-  cps.append(addButton("checkpoints", "Add checkpoint"));
-
-  // 5. Failure modes
-  const fms = el("section", { class: "dsec", "aria-labelledby": "dh-fm" }, el("h2", { id: "dh-fm" }, "5. Failure modes"));
-  sp.failureModes.forEach((f, i) => {
-    const p = base + "failureModes." + i + ".";
-    fms.append(rowBlock("failureModes", i, "Failure mode " + f.id, [
-      fText("Failure", p + "failure", { span: true, placeholder: "What goes wrong" }),
-      fChips("Category", p + "category", DESIGN_OPTIONS.categories),
-      fSelect("Likelihood", p + "likelihood", DESIGN_OPTIONS.rating),
-      fSelect("Impact", p + "impact", DESIGN_OPTIONS.rating),
-      fText("Detection", p + "detection", { multiline: true }),
-      fText("Mitigation", p + "mitigation", { multiline: true })
-    ]));
-  });
-  fms.append(addButton("failureModes", "Add failure mode"));
-
-  // 6. Evals
-  const evs = el("section", { class: "dsec", "aria-labelledby": "dh-ev" }, el("h2", { id: "dh-ev" }, "6. Evals"));
-  sp.evals.forEach((e, i) => {
-    const p = base + "evals." + i + ".";
-    evs.append(rowBlock("evals", i, "Eval " + e.id, [
-      fText("Name", p + "name"),
-      fSelect("Type", p + "type", DESIGN_OPTIONS.evalType),
-      metricGroup("Metric", p + "metric")
-    ]));
-  });
-  evs.append(addButton("evals", "Add eval"));
-  const lg = el("div", { class: "dgrid" });
-  lg.append(fText("Launch criteria", base + "launchCriteria", { multiline: true, span: true }));
-  evs.append(lg);
-
-  const active = state.ui.designTab || "goal";
-  const secs = [[goal, "goal", "1. Goal"], [tools, "tools", "2. Tools"], [auth, "auth", "3. Authority"],
-    [cps, "cp", "4. Checkpoints"], [fms, "fm", "5. Failure modes"], [evs, "ev", "6. Evals"]];
-  const nav = el("nav", { class: "design-nav", "aria-label": "Design sections" });
-  for (const [sec, id, label] of secs) {
-    sec.dataset.sec = id;
-    if (id === active) sec.classList.add("active");
-    nav.append(el("button", { type: "button", "data-sec": id, "aria-current": String(id === active) }, label));
-  }
-  canvas.append(goal, tools, auth, cps, fms, evs);
   const editor = el("div", { class: "design-editor" });
-  editor.append(...canvas.childNodes);
-  canvas.append(nav, editor, el("aside", { id: "findings-panel", class: "findings", "aria-label": "Findings" }));
+  const L = res.authority ? R.authorityLevels[res.authority.level] : null;
+  editor.append(el("p", { class: "carry-line" }, "Approach: ", el("strong", {}, res.impl.id ? R.implementations[res.impl.id].name : "not decided yet"),
+    L ? " · Permission ceiling: level " + L.level + " (" + L.name + ")" + (res.status === "complete" ? "" : ", provisional") : ""));
+  const sec = el("section", { class: "dsec", "data-sec": active, "aria-labelledby": "dh-" + active });
+  sec.append(el("h2", { id: "dh-" + active, tabindex: "-1" }, SECTION_TITLES[active]));
+  const [intro, example] = SECTION_INTROS[active];
+  sec.append(el("p", { class: "sec-intro" }, intro + (example ? " " + example : "")));
+  SECTION_BUILDERS[active](sec, { res, missing, base, sp, R });
+  const i = SECTION_ORDER.indexOf(active);
+  const foot = el("div", { class: "sec-footer" });
+  foot.append(i > 0 ? el("button", { type: "button", "data-sec": SECTION_ORDER[i - 1] }, "← " + DESIGN_SECTIONS[SECTION_ORDER[i - 1]]) : el("span"));
+  foot.append(i < SECTION_ORDER.length - 1
+    ? el("button", { type: "button", "data-sec": SECTION_ORDER[i + 1] }, "Next: " + DESIGN_SECTIONS[SECTION_ORDER[i + 1]] + " →")
+    : el("button", { type: "button", "data-check-design": "1" }, "Check design"));
+  sec.append(foot);
+  editor.append(sec);
+  canvas.append(nav, editor, el("aside", { id: "findings-panel", class: "findings", "aria-label": "To do" }));
   renderFindingsPanel();
   window.scrollTo(0, scrollY);
 }
 
-const FINDING_ICON = { blocker: "⛔", warning: "⚠", note: "ℹ" };
+/* ---------- Define behavior: what's needed and design risks ---------- */
+
 let findingsExpanded = false;
-/* Plain-language names for required fields, and which Design section each belongs to */
-const DESIGN_SECTIONS = { goal: "Goal", tools: "Tools", auth: "Authority", cp: "Checkpoints", fm: "Failure modes", ev: "Evals" };
 function sectionOf(path) {
   if (/^spec\.goal/.test(path)) return "goal";
   if (/^spec\.tools/.test(path)) return "tools";
@@ -1710,164 +1872,176 @@ function missingLabel(path) {
   const sp = state.spec;
   const fixed = {
     "spec.goal.name": "Add a project name", "spec.goal.purpose": "Add the purpose", "spec.goal.primaryUser": "Add the primary user",
-    "spec.goal.metric.name": "Add a success metric", "spec.authority.level": "Choose an authority level",
-    "spec.tools": "Add at least one tool", "spec.authority.stop.owner": "Name who can stop it", "spec.launchCriteria": "Add launch criteria",
-    "spec.failureModes": "Describe at least one thing that could go wrong", "spec.evals": "Add at least one eval"
+    "spec.goal.metric.name": "Add a success metric", "spec.authority.level": "Choose a permission level",
+    "spec.tools": "Add at least one tool", "spec.authority.stop.owner": "Name who can stop it", "spec.launchCriteria": "Say when it is ready to launch",
+    "spec.failureModes": "Describe at least one thing that could go wrong", "spec.evals": "Add at least one test"
   };
   if (fixed[path]) return fixed[path];
   const m = path.match(/^spec\.(tools|checkpoints|failureModes|evals)\.(\d+)\.(\w+)/);
   if (!m) return "Fill in " + path;
   const [, kind, idx, field] = m, i = Number(idx), row = sp[kind][i] || {};
-  const who = {
-    tools: "Tool " + (row.name && row.name.trim() ? "“" + row.name.trim() + "”" : i + 1),
-    checkpoints: "Checkpoint " + (i + 1), failureModes: "Failure mode " + (i + 1), evals: "Eval " + (row.name && row.name.trim() ? "“" + row.name.trim() + "”" : i + 1)
-  }[kind];
+  const named = (row.name && row.name.trim()) ? "“" + row.name.trim() + "”" : String(i + 1);
+  const who = { tools: "Tool " + named, checkpoints: "Approval checkpoint " + (i + 1), failureModes: "Risk " + (i + 1), evals: "Test " + named }[kind];
   const what = {
-    tools: { name: "describe what it does", impact: "choose its impact", execution: "choose Executes or Suggest only", approval: "choose who approves it" },
-    checkpoints: { covers: "choose the tool or condition it covers", approverRole: "name the approver", onTimeout: "choose what happens if nobody responds" },
-    failureModes: { failure: "describe the failure", impact: "rate its impact" },
-    evals: { name: "add a name", type: "choose its type" }
+    tools: { name: "add its name", impact: "choose its impact", execution: "choose whether it acts or only suggests", approval: "choose who approves it" },
+    checkpoints: { covers: "choose the tool or condition it covers", approverRole: "name who approves", onTimeout: "choose what happens if nobody answers" },
+    failureModes: { failure: "describe what could go wrong", impact: "rate how bad it would be" },
+    evals: { name: "add a name", type: "choose the kind of test" }
   }[kind][field] || "fill in " + field;
   return who + ": " + what;
 }
-
-// Section completeness for the section list: how many required fields each section still needs
 function sectionGaps(missing) {
-  const gaps = Object.fromEntries(Object.keys(DESIGN_SECTIONS).map(k => [k, 0]));
-  for (const pth of missing) { const k = sectionOf(pth); if (k) gaps[k]++; }
+  const gaps = Object.fromEntries(SECTION_ORDER.map(k => [k, 0]));
+  for (const m of missing) { const k = sectionOf(m); if (k) gaps[k]++; }
   return gaps;
 }
 function updateDesignNav(missing) {
   const gaps = sectionGaps(missing);
   document.querySelectorAll(".design-nav button[data-sec]").forEach(b => {
-    const k = b.dataset.sec;
-    let tag = b.querySelector(".sec-state");
-    if (!tag) { tag = el("span", { class: "sec-state" }); b.append(tag); }
-    tag.textContent = gaps[k] ? " · " + gaps[k] + " to add" : " ✓";
-    tag.className = "sec-state " + (gaps[k] ? "todo" : "ok");
-    b.setAttribute("aria-label", DESIGN_SECTIONS[k] + (gaps[k] ? ", " + gaps[k] + " required " + (gaps[k] === 1 ? "field" : "fields") + " to add" : ", complete"));
+    const k = b.dataset.sec, sub = b.querySelector(".sec-sub");
+    sub.textContent = gaps[k] ? gaps[k] + " to add" : "✓ " + sectionSummary(k);
+    sub.className = "sec-sub " + (gaps[k] ? "todo" : "ok");
+    b.setAttribute("aria-label", DESIGN_SECTIONS[k] + ": " + (gaps[k] ? gaps[k] + " required " + (gaps[k] === 1 ? "field" : "fields") + " to add" : "complete, " + sectionSummary(k)));
   });
 }
-// Inline messages next to each missing field, shown once the user has asked to check the design
 function markMissingInline(missing, show) {
   document.querySelectorAll(".inline-missing").forEach(n => n.remove());
-  document.querySelectorAll("[data-path][aria-invalid]").forEach(n => { n.removeAttribute("aria-invalid"); n.removeAttribute("aria-describedby"); });
+  document.querySelectorAll("#design-canvas [data-path][aria-invalid]").forEach(n => { n.removeAttribute("aria-invalid"); n.removeAttribute("aria-describedby"); });
   if (!show) return;
-  missing.forEach((pth, i) => {
-    const f = document.querySelector('#design-canvas [data-path="' + pth + '"]');
+  missing.forEach((m, i) => {
+    const f = document.querySelector('#design-canvas .design-editor [data-path="' + m + '"]');
     if (!f) return;
     const id = "miss-" + i;
-    f.setAttribute("aria-invalid", "true"); f.setAttribute("aria-describedby", id);
-    (f.closest(".dfield") || f.parentElement).append(el("p", { class: "inline-missing", id }, missingLabel(pth)));
+    f.setAttribute("aria-invalid", "true");
+    f.setAttribute("aria-describedby", id);
+    (f.closest(".dfield") || f.parentElement).append(el("p", { class: "inline-missing", id }, missingLabel(m)));
   });
+}
+function toolAt(path) { const m = path.match(/^spec\.tools\.(\d+)/); return m ? state.spec.tools[Number(m[1])] : null; }
+function quoteTool(t) { return t && t.name.trim() ? "“" + t.name.trim() + "”" : "This tool"; }
+// Action-oriented wording for each rule; the rule code stays in "Details"
+function riskCopy(f, ev) {
+  const t = toolAt(f.path);
+  const cpm = f.path.match(/^spec\.checkpoints\.(\d+)/);
+  const cp = cpm ? state.spec.checkpoints[Number(cpm[1])] : null;
+  const cpTool = cp ? state.spec.tools.find(x => x.id === cp.covers) : null;
+  const evm = f.path.match(/^spec\.evals\.(\d+)/);
+  switch (f.id) {
+    case "B1": return { title: quoteTool(t) + " can't be undone and has no approval", action: "Set approval" };
+    case "B2": return { title: "Add a way for a person to stop it", action: "Set up the stop" };
+    case "B3": return { title: "Level 4 can't include tools that can't be undone", action: "Change the level" };
+    case "B4": return { title: "A timeout can skip the approval for " + quoteTool(cpTool), action: "Change the timeout rule" };
+    case "B5": return { title: "The permission level is above what your assessment allows (level " + ev.ceiling + ")", action: null };
+    case "B6": return { title: quoteTool(t) + " must only suggest at level 1", action: "Set it to Only suggests" };
+    case "B7": return { title: "Approval checkpoint " + (cpm ? Number(cpm[1]) + 1 : "") + " points at a tool that no longer exists", action: "Choose a tool" };
+    case "B8": return { title: quoteTool(t) + " needs a limit", action: "Set a limit" };
+    case "W1": return { title: "Add a budget cap on spend, actions or time", action: "Add a cap" };
+    case "W2": return { title: "Add three things that could go wrong", action: "Add a risk" };
+    case "W3": return { title: "Add a prompt-injection risk: people write the text it reads", action: "Add this risk" };
+    case "W4": return { title: "Add a live monitor so you notice problems after launch", action: "Add a test" };
+    case "W5": return { title: evm ? "Make test " + (Number(evm[1]) + 1) + " measurable" : "Make the success metric measurable", action: "Complete the metric" };
+    case "N1": return { title: "Every risk is rated Low impact. Check the ratings", action: "Review the risks" };
+    case "N2": return { title: "Your permission ceiling is provisional", action: "Finish the assessment" };
+  }
+  return { title: f.message, action: "Go there" };
+}
+function findingItem(f, ev) {
+  const c = riskCopy(f, ev);
+  const where = f.path === "validate" ? "Assess" : DESIGN_SECTIONS[sectionOf(f.path)] || "";
+  const li = el("li", { class: "f-" + f.type }, el("span", { class: "ftitle" }, c.title));
+  const acts = el("div", { class: "factions" });
+  if (f.fixes) {
+    acts.append(el("button", { type: "button", class: "link", "data-fix": "lower" }, "Lower to level " + ev.ceiling),
+      el("button", { type: "button", class: "link", "data-fix": "validate" }, "Reassess the task"));
+  } else {
+    acts.append(el("button", { type: "button", class: "link", "data-jump": f.path, "aria-label": c.action + " (" + where + ")" }, c.action));
+  }
+  li.append(acts, el("details", {}, el("summary", {}, "Details"), el("p", {}, "Rule " + f.id + ": " + f.message + ". " + f.hint)));
+  return li;
 }
 
 function renderFindingsPanel() {
-  const panel = document.getElementById("findings-panel");
+  const panel = $("findings-panel");
   if (!panel) return;
   const ev = evaluateDesign();
   const requested = !!state.ui.simRequested;
   const risks = ev.findings.filter(f => f.id !== "B9");
+  const blocking = risks.filter(f => f.type === "blocker"), suggestions = risks.filter(f => f.type !== "blocker");
   const missing = ev.missing;
+  designMissing = missing;
   panel.textContent = "";
   panel.classList.toggle("expanded", findingsExpanded);
-  const head = el("div", { class: "findings-head" }, el("h2", {}, "Findings"));
-  const counts = el("p", { class: "counts" });
-  counts.append(el("span", { class: "count c-info" }, "✎ Information needed: " + missing.length));
-  for (const [type, label] of [["blocker", "Blockers"], ["warning", "Warnings"], ["note", "Notes"]]) {
-    counts.append(el("span", { class: "count c-" + type }, FINDING_ICON[type] + " " + label + ": " + risks.filter(f => f.type === type).length));
-  }
-  head.append(counts, el("button", { type: "button", class: "findings-toggle", "data-findings-toggle": "1", "aria-expanded": String(findingsExpanded) },
-    findingsExpanded ? "Hide findings" : "Show findings"));
-  panel.append(head);
+  const counts = el("p", { class: "counts" },
+    iconText("edit", missing.length + " to add"),
+    iconText("block", blocking.length + " blocking", blocking.length ? "bad" : ""),
+    iconText("info", suggestions.length + " " + (suggestions.length === 1 ? "suggestion" : "suggestions")));
+  panel.append(el("div", { class: "findings-head" }, el("h2", {}, "To do"), counts,
+    el("button", { type: "button", class: "findings-toggle quiet", "data-findings-toggle": "1", "aria-expanded": String(findingsExpanded) },
+      findingsExpanded ? "Hide" : "Show all")));
 
-  // 1. Information needed: always shown, grouped by section, each naming its field
   panel.append(el("h3", { class: "fgroup" }, "Information needed"));
-  if (!missing.length) panel.append(el("p", { class: "muted" }, "✓ Every required field is filled."));
+  if (!missing.length) panel.append(el("p", { class: "small" }, iconText("check", "Every required field is filled.", "ok")));
   else {
-    const gaps = sectionGaps(missing);
-    panel.append(el("p", { class: "muted" }, "Incomplete sections: " +
-      Object.entries(gaps).filter(([, n]) => n).map(([k, n]) => DESIGN_SECTIONS[k] + " (" + n + ")").join(", ") + "."));
     const ul = el("ul", { class: "flist" });
-    for (const pth of missing) {
-      const label = missingLabel(pth);
-      ul.append(el("li", { class: "f-info" }, el("button", { type: "button", class: "linklike", "data-jump": pth,
-        "aria-label": label + " (go to the " + DESIGN_SECTIONS[sectionOf(pth)] + " section)" }, label)));
+    for (const m of missing) {
+      const label = missingLabel(m);
+      ul.append(el("li", { class: "f-info" }, el("button", { type: "button", class: "link", "data-jump": m,
+        "aria-label": label + " (" + DESIGN_SECTIONS[sectionOf(m)] + ")" }, label)));
     }
     panel.append(ul);
   }
-
-  // 2. Design risks: blockers, warnings and notes about what the design allows
-  panel.append(el("h3", { class: "fgroup" }, "Design risks"));
-  for (const type of ["blocker", "warning", "note"]) {
-    const items = risks.filter(f => f.type === type);
-    if (!items.length) continue;
+  for (const [title, items] of [["Blocking risks", blocking], ["Suggestions", suggestions]]) {
+    panel.append(el("h3", { class: "fgroup" }, title));
+    if (!items.length) { panel.append(el("p", { class: "muted small" }, "None.")); continue; }
     const ul = el("ul", { class: "flist" });
-    for (const f of items) {
-      const li = el("li", { class: "f-" + type });
-      const sec = sectionOf(f.path);
-      li.append(el("strong", {}, FINDING_ICON[type] + " " + f.id + " · " + f.message), el("br"), el("span", { class: "muted" }, f.hint), el("br"));
-      li.append(el("button", { type: "button", "data-jump": f.path }, f.path === "validate" ? "Go to Validate" : "Go to " + (DESIGN_SECTIONS[sec] || "field")));
-      if (f.fixes) {
-        li.append(el("button", { type: "button", "data-fix": "lower" }, "Lower to level " + ev.ceiling),
-          el("button", { type: "button", "data-fix": "validate" }, "Rescore in Validate"));
-      }
-      ul.append(li);
-    }
+    for (const f of items) ul.append(findingItem(f, ev));
     panel.append(ul);
   }
-  if (!risks.length) panel.append(el("p", { class: "muted" }, "No design risks found."));
   panel.append(el("p", { class: "provisional" }, DESIGN_RULES.disclaimer));
 
   const gate = el("div", { class: "gate" });
-  gate.append(el("p", {}, ev.designComplete ? el("span", { class: "badge complete" }, "✓ Design complete")
-    : el("span", { class: "badge incomplete" }, "◐ Design not complete")));
+  gate.append(el("p", {}, ev.designComplete ? el("span", { class: "badge complete" }, ico("check"), "Design complete")
+    : el("span", { class: "badge incomplete" }, ico("circle"), "Design not complete")));
   if (ev.designComplete) {
     gate.append(el("button", { type: "button", class: "primary", "data-open-plan": "1" }, "Open build plan"));
   } else {
     gate.append(el("button", { type: "button", class: "primary", "data-check-design": "1" }, "Check design"));
     if (requested) {
-      const blockers = risks.filter(f => f.type === "blocker").length;
       const parts = [];
       if (missing.length) parts.push(missing.length + " " + (missing.length === 1 ? "field" : "fields") + " to fill");
-      if (blockers) parts.push(blockers + " " + (blockers === 1 ? "blocker" : "blockers") + " to fix");
+      if (blocking.length) parts.push(blocking.length + " blocking " + (blocking.length === 1 ? "risk" : "risks") + " to fix");
       gate.append(el("p", { class: "check-result", role: "status" }, "Checked: " + parts.join(" and ") + " before the build plan opens. They are listed above."));
     }
   }
   gate.append(el("p", { class: "muted gate-note" },
     "The build plan gives you one prompt at a time to run in your own coding tool, with practice versions of your tools. Nothing runs in this app."));
   panel.append(gate);
-
   updateDesignNav(missing);
   markMissingInline(missing, requested);
 }
 
-function setDesignTab(id, scroll) {
+function setDesignTab(id, focus) {
   state.ui.designTab = id;
-  document.querySelectorAll(".design-editor .dsec").forEach(s => s.classList.toggle("active", s.dataset.sec === id));
-  document.querySelectorAll(".design-nav button").forEach(b => b.setAttribute("aria-current", String(b.dataset.sec === id)));
   markChanged(false);
-  if (scroll) {
-    const sec = document.querySelector('.design-editor .dsec[data-sec="' + id + '"]');
-    if (sec) { sec.scrollIntoView({ block: "start" }); const h = sec.querySelector("h2"); h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
-  }
+  renderDesign();
+  const canvas = $("design-canvas");
+  if (canvas.getBoundingClientRect().top < 0) canvas.scrollIntoView({ block: "start" });
+  if (focus) focusEl($("dh-" + id));
 }
-
 function jumpToField(path) {
-  let n = document.querySelector('[data-path="' + path + '"]');
-  if (!n) {
-    // a whole section: jump to its first field or heading
-    const map = { "spec.failureModes": "dh-fm", "spec.evals": "dh-ev", "spec.authority.caps": "dh-auth", "spec.tools": "dh-tools" };
-    n = document.getElementById(map[path] || "") || document.querySelector('[data-path^="' + path + '"]');
-  }
   if (path === "validate") { setStage("validate"); return; }
-  if (!n) return;
-  const sec = n.closest(".dsec");
-  if (sec && !sec.classList.contains("active")) setDesignTab(sec.dataset.sec, false);
+  const sec = sectionOf(path);
+  if (!sec) return;
+  const m = path.match(/^spec\.(tools|checkpoints|failureModes|evals)\.(\d+)/);
+  if (m) (state.ui.openRow || (state.ui.openRow = {}))[m[1]] = (state.spec[m[1]][Number(m[2])] || {}).id || "";
+  state.ui.designTab = sec;
+  markChanged(false);
+  renderDesign();
+  const n = document.querySelector('#design-canvas .design-editor [data-path="' + path + '"]')
+    || document.querySelector('#design-canvas .design-editor [data-path^="' + path + '."]') || $("dh-" + sec);
   n.scrollIntoView({ block: "center" });
-  if (n.focus) { if (!n.matches("input,select,textarea,button")) n.setAttribute("tabindex", "-1"); n.focus(); }
+  focusEl(n);
 }
-
 function refreshCoverOptions() {
   document.querySelectorAll("select[data-covers]").forEach(sel => {
     const cur = getAt(sel.dataset.path);
@@ -1879,26 +2053,36 @@ function refreshCoverOptions() {
     }
   });
 }
+function rerenderKeepFocus(path) {
+  renderDesign();
+  const n = document.querySelector('#design-canvas [data-path="' + path + '"]');
+  if (n) n.focus({ preventScroll: true });
+}
 
 function onDesignInput(e) {
   const t = e.target, path = t.dataset.path;
   if (!path) return;
+  if (t.type === "radio" && !t.checked) return;
   let val;
   switch (t.dataset.kind) {
     case "number":   val = t.value === "" ? null : Number(t.value); break;
-    case "lines":    val = t.value.split("\n").map(s => s.trim()).filter(Boolean); break;
+    case "lines":    val = t.value.split("\n").map(x => x.trim()).filter(Boolean); break;
     case "checkbox": val = t.checked; break;
     default:         val = t.value;
   }
-  if (t.dataset.kind === "lines" && e.type === "input") {
-    // keep the raw text while typing; store the parsed list
-    setAt(path, t.value.split("\n").map(s => s.trim()).filter(Boolean));
-  } else setAt(path, val);
+  setAt(path, val);
+  // editing an item keeps that item open
+  const m = path.match(/^spec\.(tools|checkpoints|failureModes|evals)\.(\d+)\./);
+  if (m) (state.ui.openRow || (state.ui.openRow = {}))[m[1]] = state.spec[m[1]][Number(m[2])].id;
   markChanged();
+  if (path === "spec.goal.name") syncProjectName();
   if (e.type === "change") {
     flushReview(REVIEW_PATHS.test(path), reviewWhat(path));
-    renderFindingsPanel();
-    if (/^spec\.tools\.\d+\.name$/.test(path)) refreshCoverOptions();
+    if (/^spec\.tools\.\d+\.impact$/.test(path) || /stop\.enabled$/.test(path) || path === "spec.authority.level") rerenderKeepFocus(path);
+    else {
+      renderFindingsPanel();
+      if (/^spec\.tools\.\d+\.name$/.test(path)) refreshCoverOptions();
+    }
   }
 }
 
@@ -1907,12 +2091,24 @@ function onDesignClick(e) {
   if (!b) return;
   if (b.dataset.jump) { jumpToField(b.dataset.jump); return; }
   if (b.dataset.sec) { setDesignTab(b.dataset.sec, true); return; }
-  if (b.dataset.findingsToggle) {
-    findingsExpanded = !findingsExpanded; renderFindingsPanel(); return;
+  if (b.dataset.findingsToggle) { findingsExpanded = !findingsExpanded; renderFindingsPanel(); return; }
+  if (b.dataset.edit) {
+    const [key, id] = b.dataset.edit.split(":");
+    (state.ui.openRow || (state.ui.openRow = {}))[key] = id;
+    markChanged(false); renderDesign();
+    focusEl(document.querySelector('.row.open[data-row="' + key + ":" + id + '"] :is(input, select, textarea)'));
+    return;
+  }
+  if (b.dataset.collapse) {
+    const key = b.dataset.collapse, open = state.ui.openRow || (state.ui.openRow = {}), id = open[key];
+    open[key] = "";
+    markChanged(false); renderDesign();
+    focusEl(document.querySelector('[data-edit="' + key + ":" + id + '"]'));
+    return;
   }
   if (b.dataset.fix === "lower") {
     state.spec.authority.level = evaluateDesign().ceiling;
-    markChanged(); flushReview(true, "the authority level"); renderDesign(); return;
+    markChanged(); flushReview(true, "the permission level"); renderDesign(); return;
   }
   if (b.dataset.fix === "validate") { setStage("validate"); return; }
   if (b.dataset.openPlan) { state.ui.simRequested = true; markChanged(false); setStage("build"); return; }
@@ -1922,34 +2118,37 @@ function onDesignClick(e) {
     if (evaluateDesign().designComplete) { renderFindingsPanel(); focusEl(document.querySelector("[data-open-plan]")); return; }
     findingsExpanded = true;
     renderFindingsPanel();
-    const first = document.querySelector("#findings-panel .fgroup");
-    if (first) { first.scrollIntoView({ block: "start" }); focusEl(document.querySelector("#findings-panel .check-result") || first); }
+    const r = document.querySelector("#findings-panel .check-result");
+    if (r) { r.scrollIntoView({ block: "nearest" }); focusEl(r); }
     return;
   }
   const sp = state.spec;
   const arrays = { tools: sp.tools, checkpoints: sp.checkpoints, failureModes: sp.failureModes, evals: sp.evals, caps: sp.authority.caps };
+  let key, newId = null;
   if (b.dataset.add) {
-    const key = b.dataset.add, rows = arrays[key];
+    key = b.dataset.add;
+    const rows = arrays[key];
     const res = evaluateValidate(state.validate);
     const make = { tools: id => newTool(id, (res.authority && res.authority.level <= 1) ? "suggest" : "executes"),
       checkpoints: newCheckpoint, failureModes: newFailureMode, evals: newEval, caps: newCap }[key];
-    const prefix = { tools: "t", checkpoints: "c", failureModes: "f", evals: "e", caps: "b" }[key];
-    rows.push(make(nextId(prefix, rows)));
+    newId = nextId(ROW_PREFIX[key], rows);
+    rows.push(make(newId));
+    if (key !== "caps") (state.ui.openRow || (state.ui.openRow = {}))[key] = newId;
   } else if (b.dataset.remove) {
-    const [key, idx] = b.dataset.remove.split(":");
+    const [k, idx] = b.dataset.remove.split(":");
+    key = k;
     const rows = arrays[key];
     if (rows.length <= DESIGN_OPTIONS.minRows[key]) return;
     rows.splice(Number(idx), 1);
   } else return;
   markChanged();
-  const key = b.dataset.add || b.dataset.remove.split(":")[0];
   flushReview(key === "tools" || key === "caps", key === "tools" ? "the tools list" : key === "caps" ? "the budget caps" : "the design");
   renderDesign();
-  if (b.dataset.add) {
-    const fields = document.querySelectorAll('[data-path^="spec.' + (key === "caps" ? "authority.caps" : key) + '."]');
-    focusEl(fields.length ? [...fields].filter(f => /\.(\d+)\./.test(f.dataset.path)).pop()?.closest(".row")?.querySelector("input,select,textarea") : null);
-  } else focusEl(document.querySelector('[data-add="' + key + '"]'));
+  if (newId && key !== "caps") focusEl(document.querySelector('.row.open[data-row="' + key + ":" + newId + '"] :is(input, select, textarea)'));
+  else if (newId) focusEl([...document.querySelectorAll('[data-path^="spec.authority.caps."]')].slice(-3)[0]);
+  else focusEl(document.querySelector('[data-add="' + key + '"]'));
 }
+const ROW_PREFIX = { tools: "t", checkpoints: "c", failureModes: "f", evals: "e", caps: "b" };
 
 /* ---------- Build: context from the project and the tool profile ---------- */
 
@@ -2021,7 +2220,7 @@ function buildContext() {
     firstWriteTool: (tools.find(consequential) || tools[0] || { label: "an action" }).label,
     list: {
       toolNames: names(tools),
-      toolsWithImpact: bullets(tools.map(t => t.label + ": " + (LABEL.impact[t.impact] || "impact not set") + ", " + (LABEL.execution[t.execution] || "execution not set"))),
+      toolsWithImpact: bullets(tools.map(t => t.label + (t.description ? " (" + t.description + ")" : "") + ": " + (LABEL.impact[t.impact] || "impact not set") + ", " + (LABEL.execution[t.execution] || "execution not set"))),
       runAlone: names(runAlone), askFirst: names(askFirst), suggestOnly: names(suggestOnly),
       readTools: names(tools.filter(t => !consequential(t))), writeTools: names(tools.filter(consequential)),
       nonGoals: sp.goal.nonGoals.length ? sp.goal.nonGoals.join("; ") : "[none listed]",
@@ -2043,8 +2242,8 @@ function blueprintMarkdown(profile, level, res) {
     "## Goal", "Purpose: " + (sp.goal.purpose || "[not set]"), "Primary user: " + (sp.goal.primaryUser || "[not set]"),
     "Non-goals: " + (sp.goal.nonGoals.join("; ") || "[none]"), "Success metric: " + metricText(sp.goal.metric), "",
     "## Implementation", res.impl.id ? R.implementations[res.impl.id].name : "[not yet recommended]", "",
-    "## Tools", "| Tool | Impact | Execution | Approval | Limit |", "| --- | --- | --- | --- | --- |",
-    ...sp.tools.map(t => "| " + (t.name || t.id) + " | " + (LABEL.impact[t.impact] || "") + " | " + (LABEL.execution[t.execution] || "") +
+    "## Tools", "| Tool | What it does | Impact | Execution | Approval | Limit |", "| --- | --- | --- | --- | --- | --- |",
+    ...sp.tools.map(t => "| " + (t.name || t.id) + " | " + (t.description || "") + " | " + (LABEL.impact[t.impact] || "") + " | " + (LABEL.execution[t.execution] || "") +
       " | " + (LABEL.approval[t.approval] || "") + " | " + [t.limit.value, t.limit.unit, LABEL.scope[t.limit.scope]].filter(v => v != null && v !== "").join(" ") + " |"), "",
     "## Authority", "Level " + L.level + " (" + L.name + "): " + L.meaning,
     "Decides alone: " + (sp.authority.decidesAlone.join("; ") || "[none]"),
@@ -2109,8 +2308,8 @@ function renderTemplate(tpl, ctx) {
 
 /* ---------- Build: step records ---------- */
 
-const STATUS_TEXT = { "not-started": "○ Not started", "in-progress": "◔ In progress", "reported-passed": "✓ Reported passed",
-  "skipped": "↷ Skipped", "needs-recheck": "⟳ Needs recheck" };
+const STATUS_LABEL = { "not-started": "Not started", "in-progress": "In progress", "reported-passed": "Reported passed",
+  "skipped": "Skipped", "needs-recheck": "Needs recheck" };
 
 function stepRecord(id) {
   const s = state.build.steps;
@@ -2211,7 +2410,7 @@ function showDependencyReview(what, items) {
   d.querySelector("button").focus();
 }
 
-/* ---------- Build: render ---------- */
+/* ---------- Build and test ---------- */
 
 // Simulation passed: every included step before the Finish phase is Reported passed (or Skipped where allowed)
 function simulationPassed() {
@@ -2220,21 +2419,29 @@ function simulationPassed() {
   const steps = computeSteps(ctx).filter(s => !s.afterSimulation);
   return steps.length > 0 && steps.every(s => { const r = state.build.steps[s.id]; return r && isDone(r); });
 }
-
 function buildAllowed() {
   const v = evaluateValidate(state.validate);
   if (v.ready && v.impl.id === "script") return true;
   return evaluateDesign().designComplete;
 }
 
+const STATUS_ICON = { "not-started": "circle", "in-progress": "half", "reported-passed": "check", "skipped": "skip", "needs-recheck": "recheck" };
+function statusChip(status, preview) {
+  if (preview) return iconText("lock", "Preview", "small");
+  return iconText(STATUS_ICON[status], STATUS_LABEL[status], "small st-" + status);
+}
+let notesOpen = false;
+
 function renderBuild() {
-  const box = document.getElementById("build-plan");
+  const box = $("build-plan");
   if (!box) return;
   if (!buildAllowed()) {
     box.textContent = "";
-    const back = el("button", { type: "button", class: "primary" }, "Go to Design");
+    const back = el("button", { type: "button", class: "primary" }, "Go to Define behavior");
     back.onclick = () => setStage("design");
-    box.append(el("p", {}, "🔒 Build is locked until the design is complete: every required field filled and no open blocker."), back);
+    box.append(el("p", {}, iconText("lock", "The build plan opens when the design is complete: every required field filled and no blocking risk.")),
+      el("div", { class: "actions" }, back));
+    if (state.buildTool) updateStepper();
     return;
   }
   const ctx = buildContext();
@@ -2243,98 +2450,71 @@ function renderBuild() {
   const currentIdx = recs.findIndex(r => !isDone(r));
   const lastOpenable = currentIdx === -1 ? steps.length - 1 : currentIdx;
   let openIdx = steps.findIndex(s => s.id === state.ui.openStep);
-  if (openIdx === -1 || openIdx > lastOpenable) openIdx = lastOpenable;
+  if (openIdx === -1) openIdx = lastOpenable;
+  const preview = openIdx > lastOpenable;               // later steps can be read, not checked
   const open = steps[openIdx], openRec = recs[openIdx];
-  if (openRec.status === "not-started") { openRec.status = "in-progress"; markChanged(false); }
+  if (!preview && openRec.status === "not-started") { openRec.status = "in-progress"; markChanged(false); }
   state.ui.openStep = open.id;
-
+  const outlineOpen = !!(box.querySelector("details.outline") || {}).open;
+  const settingsOpen = !!(box.querySelector("details.settings") || {}).open;
   box.textContent = "";
-  const cfg = state.build.configuration;
-  const R = VALIDATE_RULES;
-  const L = R.authorityLevels[ctx.level];
 
-  // Header: recorded build configuration
-  const header = el("div", { class: "carry" });
-  header.append(
-    el("p", {}, el("strong", {}, "Build plan · " + (ctx.impl === "script" ? "Script" : R.implementations[ctx.impl].name) + " · Authority level " + L.level + " (" + L.name + ")")),
-    el("p", { class: "muted" }, "Templates " + STEP_TEMPLATES.version + " · Build tool " + ctx.tool.name + ", profile " + TOOL_PROFILES.version +
-      " · Engine " + ctx.tool.engine + (recordedEngineVersion() ? " " + recordedEngineVersion() + " (recorded in step 3)" : " (version not yet recorded)") +
-      " · Model " + (cfg.model || "not recorded"))
-  );
-  box.append(header);
-  box.append(el("p", { class: "note" }, "Instructions ask, controls enforce. Goals and context go into instructions the agent reads. Approvals, limits and the stop mechanism are built as controls in code."));
-
-  // Five-phase progress
   const done = recs.filter(isDone).length;
-  const phases = el("ol", { class: "phases", "aria-label": "Progress by phase" });
-  for (const ph of ["Prepare", "Build", "Lock", "Prove", "Finish"]) {
-    const idx = steps.map((s, i) => s.phase === ph ? i : -1).filter(i => i >= 0);
-    if (!idx.length) continue;
-    const d = idx.filter(i => isDone(recs[i])).length;
-    const complete = d === idx.length;
-    phases.append(el("li", { class: complete ? "phase-done" : "" }, (complete ? "✓ " : "") + ph + " " + d + "/" + idx.length,
-      el("progress", { max: String(idx.length), value: String(d), "aria-label": ph + ": " + d + " of " + idx.length + " steps" })));
-  }
-  box.append(phases, el("p", {}, done + " of " + steps.length + " steps reported passed or skipped"));
+  box.append(el("div", { class: "build-top" },
+    el("p", { class: "progress-line" }, el("strong", {}, "Phase: " + steps[lastOpenable].phase), " · " + done + " of " + steps.length + " steps reported complete"),
+    el("progress", { max: String(steps.length), value: String(done), "aria-label": done + " of " + steps.length + " steps reported complete" })));
   if (simulationPassed()) {
-    const sp = el("div", { class: "sim-passed", role: "status" });
-    const eng = el("button", { type: "button", class: "primary", "data-engineering": "1" }, "Open Engineering details");
-    sp.append(el("p", {}, el("strong", {}, "✓ Simulation passed, as you reported it."),
-      " Every simulation step is Reported passed or skipped. Next: the connection plan (step 13), then Engineering details."), eng);
-    box.append(sp);
+    box.append(el("div", { class: "sim-passed", role: "status" },
+      el("p", {}, iconText("check", "Simulation passed, as you reported it.", "ok"), " Next: the connection plan (step 13), then Engineering details."),
+      el("button", { type: "button", "data-engineering": "1" }, "Open Engineering details")));
   }
-  box.append(el("p", { class: "muted" }, "Agent Blueprint can't see your code. Results are what you report."));
-
-  // Step list
+  const outline = el("details", { class: "outline" });
+  if (outlineOpen) outline.open = true;
+  outline.append(el("summary", {}, "All steps (" + steps.length + ")"));
   const ol = el("ol", { class: "steplist" });
   steps.forEach((s, i) => {
-    const r = recs[i];
-    const locked = i > lastOpenable;
     const b = el("button", { type: "button", "data-open": s.id });
     b.append(el("span", { class: "snum" }, s.number), el("span", { class: "stitle" }, s.title + (s.optional ? " (optional)" : "")),
-      el("span", { class: "sstatus st-" + r.status }, locked ? "🔒 Locked" : STATUS_TEXT[r.status]));
-    if (locked) b.disabled = true;
+      el("span", { class: "sstatus" }, statusChip(recs[i].status, i > lastOpenable)));
     if (i === openIdx) b.setAttribute("aria-current", "step");
     ol.append(el("li", {}, b));
   });
-  box.append(ol);
-
+  outline.append(ol);
+  box.append(outline);
+  box.append(renderStepCard(open, openRec, ctx, { idx: openIdx, total: steps.length, preview, current: steps[lastOpenable], next: steps[openIdx + 1] }));
+  box.append(buildSettings(ctx, settingsOpen));
   if (state.buildTool) updateStepper();
-  // The open step card
-  box.append(renderStepCard(open, openRec, ctx));
 }
 
-function renderStepCard(s, r, ctx) {
+function renderStepCard(s, r, ctx, o) {
   const card = el("section", { class: "stepcard", "aria-labelledby": "step-title" });
-  card.append(el("p", { class: "muted" }, s.phase + " · " + STATUS_TEXT[r.status] +
-    (r.status === "reported-passed" ? " at revision " + r.checkedAtRevision : "")));
-  card.append(el("h2", { id: "step-title" }, "Step " + s.number + " · " + s.title));
-  if (r.status === "needs-recheck") card.append(el("div", { class: "note" }, "⟳ Something this step depends on changed. Run the prompt again and re-tick the checks."));
-
-  card.append(el("h3", {}, "What you're doing"), el("p", {}, s.what));
-  card.append(el("h3", {}, "Why it matters"), el("p", {}, s.why));
-
+  card.append(el("p", { class: "step-meta" }, el("span", {}, s.phase + " · step " + (o.idx + 1) + " of " + o.total), statusChip(r.status, o.preview)));
+  card.append(el("h2", { id: "step-title", tabindex: "-1" }, "Step " + s.number + ": " + s.title + (s.optional ? " (optional)" : "")));
+  card.append(el("p", { class: "step-what" }, s.what));
+  if (o.preview) {
+    card.append(el("div", { class: "note info" }, ico("lock"), el("span", {}, "Preview. Finish step " + o.current.number + " first; then you can record checks here. ",
+      el("button", { type: "button", class: "link", "data-open": o.current.id }, "Go to step " + o.current.number))));
+  }
+  if (r.status === "needs-recheck" && !o.preview) {
+    card.append(el("div", { class: "note" }, ico("recheck"), el("span", {}, "Something this step depends on changed. Run the prompt again and re-tick the checks.")));
+  }
   if (s.config) {
     const g = el("div", { class: "dgrid" });
     g.append(bField("Engine version to install and record", "build.configuration.engineVersion", "e.g. 0.4.2"),
       bField("Model configuration", "build.configuration.model", "e.g. model name and settings"));
-    card.append(el("h3", {}, "Recorded configuration"), g);
+    card.append(el("h3", {}, "Record the configuration"), g);
   }
-
-  card.append(el("h3", {}, "The prompt"));
-  const pre = el("pre", { class: "prompt", id: "prompt-text" }, s.prompt);
-  const copy = el("button", { type: "button", "data-copy": "prompt-text" }, "Copy prompt");
   const needsVersion = s.config && !recordedEngineVersion();
-  if (needsVersion) {
-    copy.disabled = true;
-    card.append(el("div", { class: "note", role: "status" },
-      "Record the engine version to install in the field above. The prompt names that exact version, so it stays locked until you do."));
-  }
-  card.append(pre, copy);
-  if (s.id === "step-1" || s.id === "script-1") {
-    card.append(document.createTextNode(" "),
-      el("button", { type: "button", "data-download-instructions": "1" }, "Download " + ctx.tool.instructionsFile));
-  }
+  card.append(el("h3", {}, "Prompt"));
+  if (needsVersion) card.append(el("div", { class: "note info", role: "status" }, ico("info"),
+    el("span", {}, "Record the engine version above. The prompt names that exact version, so it stays locked until you do.")));
+  card.append(el("pre", { class: "prompt", id: "prompt-text" }, s.prompt));
+  const acts = el("div", { class: "actions" });
+  const copy = el("button", { type: "button", "data-copy": "prompt-text" }, "Copy prompt");
+  if (needsVersion) copy.disabled = true;
+  acts.append(copy);
+  if (s.id === "step-1" || s.id === "script-1") acts.append(el("button", { type: "button", "data-download-instructions": "1" }, "Download " + ctx.tool.instructionsFile));
+  card.append(acts);
 
   card.append(el("h3", {}, "Check it worked"));
   const checks = el("div", { class: "checks" });
@@ -2342,40 +2522,65 @@ function renderStepCard(s, r, ctx) {
     const id = "chk-" + i;
     const cb = el("input", { type: "checkbox", id, "data-check": String(i) });
     cb.checked = !!r.checks[i];
-    if (needsVersion) cb.disabled = true;
+    if (o.preview || needsVersion) cb.disabled = true;
     checks.append(el("div", { class: "check-inline" }, cb, el("label", { for: id }, c)));
   });
   card.append(checks);
-  card.append(el("p", { class: "muted" }, "When every check is ticked, the step is recorded as Reported passed at revision " + state.revision + " and the next step opens."));
 
-  card.append(el("h3", {}, "Notes or evidence (optional)"));
+  const row = el("div", { class: "complete-row" });
+  if (r.status === "reported-passed") {
+    row.append(el("p", {}, iconText("check", "Reported passed at revision " + r.checkedAtRevision + ".", "ok"), " You reported this; the app can't see your code."));
+    if (o.next) row.append(el("button", { type: "button", class: "primary", "data-open": o.next.id, id: "next-step" }, "Next step: " + o.next.number + " →"));
+  } else {
+    const all = s.checks.every((_, i) => !!r.checks[i]);
+    const mark = el("button", { type: "button", class: "primary", "data-complete": s.id, id: "mark-complete" }, "Mark step complete");
+    if (!all || o.preview || needsVersion) mark.disabled = true;
+    row.append(mark, el("p", { class: "muted small" }, o.preview ? "You can record checks once you reach this step."
+      : all ? "You report these checks; the app can't see your code." : "Tick every check first. You report them; the app can't see your code."));
+    if (s.optional && !o.preview) row.append(el("button", { type: "button", "data-skip": s.id }, "Skip this step"));
+  }
+  card.append(row);
+
+  const notes = el("details", { class: "disclosure" });
+  if (notesOpen) notes.open = true;
+  notes.append(el("summary", {}, "Notes or evidence (optional)" + (r.notes.length ? " · " + r.notes.length : "")));
   const ta = el("textarea", { id: "note-text", class: "wide", rows: "3", "aria-label": "Notes or evidence" });
-  card.append(ta, el("button", { type: "button", "data-note": s.id }, "Save note"));
+  notes.append(ta, el("div", { class: "actions" }, el("button", { type: "button", "data-note": s.id }, "Save note")));
   if (r.notes.length) {
-    card.append(el("p", { class: "muted" }, "Notes and history"));
     const ul = el("ul");
     for (const n of r.notes) ul.append(el("li", n.history ? { class: "history" } : {},
-      (n.history ? "⟳ " : "") + "Revision " + n.revision + (n.date ? " · " + n.date : "") + ": " + n.text));
-    card.append(ul);
+      (n.history ? "History · " : "") + "Revision " + n.revision + (n.date ? " · " + n.date : "") + ": " + n.text));
+    notes.append(ul);
   }
-
-  const fix = el("details", {});
-  fix.append(el("summary", {}, "Stuck? A follow-up prompt"), el("pre", { class: "prompt", id: "fix-text" }, s.fix),
-    el("button", { type: "button", "data-copy": "fix-text" }, "Copy follow-up prompt"));
-  card.append(fix);
-
+  const why = el("details", { class: "disclosure" }, el("summary", {}, "Why this step matters"), el("p", {}, s.why));
   if (s.glossary.length) {
-    const g = el("p", { class: "glossary" }, "Words used here: ");
-    s.glossary.forEach(([term, meaning], i) => {
-      const t = el("button", { type: "button", class: "term", "aria-expanded": "false", "data-term": "gl-" + i }, term);
-      const m = el("span", { class: "term-meaning", id: "gl-" + i, hidden: "" }, " — " + meaning);
-      g.append(t, m, document.createTextNode(i < s.glossary.length - 1 ? " · " : ""));
-    });
-    card.append(g);
+    const dl = el("dl", { class: "terms" });
+    for (const [term, meaning] of s.glossary) dl.append(el("dt", {}, term), el("dd", {}, meaning));
+    why.append(el("h4", {}, "Words used here"), dl);
   }
-
-  if (s.optional && !isDone(r)) card.append(el("button", { type: "button", "data-skip": s.id }, "Skip this step"));
+  const help = el("details", { class: "disclosure" }, el("summary", {}, "Need help with this step?"),
+    el("p", {}, "If a check fails, paste what you saw into this follow-up prompt:"),
+    el("pre", { class: "prompt", id: "fix-text" }, s.fix),
+    el("div", { class: "actions" }, el("button", { type: "button", "data-copy": "fix-text" }, "Copy follow-up prompt")));
+  card.append(notes, why, help);
   return card;
+}
+
+function buildSettings(ctx, open) {
+  const d = el("details", { class: "disclosure settings" });
+  if (open) d.open = true;
+  d.append(el("summary", {}, "Build settings"));
+  const cfg = state.build.configuration;
+  d.append(el("ul", { class: "settings-list" },
+    el("li", {}, "Coding tool: ", el("strong", {}, ctx.tool.name), " · ", el("button", { type: "button", class: "link", "data-change-tool": "1" }, "Change tool")),
+    el("li", {}, "The tool sets the instructions file name (" + ctx.tool.instructionsFile + "), the prompt wording and the permission guidance. Assess and Define stay the same."),
+    el("li", {}, "Tool profile " + TOOL_PROFILES.version + ", " + profileCheckedLabel().replace("Profile checked", "checked")),
+    el("li", {}, "Step templates " + STEP_TEMPLATES.version),
+    el("li", {}, "Engine: " + ctx.tool.engine + (recordedEngineVersion() ? ", version " + recordedEngineVersion() + " (recorded in step 3)" : ", version not recorded yet")),
+    el("li", {}, "Model: " + (cfg.model || "not recorded"))));
+  d.append(el("h4", {}, "How this works"),
+    el("p", {}, "Instructions ask, controls enforce. Goals and context go into the instructions file the agent reads. Approvals, limits and the stop are built as controls in code, and each lock step checks there is no side door."));
+  return d;
 }
 
 function recordedEngineVersion() { return String(state.build.configuration.engineVersion || "").trim(); }
@@ -2389,7 +2594,7 @@ function bField(label, path, placeholder) {
     const v = recordedEngineVersion();
     const where = exploreMode ? "in this example copy" : storageOk ? "on this device" : "for this session only (this browser can't save)";
     const st = el("p", { class: "field-status " + (v ? "ok" : "missing"), id: "engine-version-status", role: "status" },
-      v ? "✓ Recorded " + where + ": " + v + ". The prompt and checks use this version."
+      v ? iconText("check", "Recorded " + where + ": " + v + ". The prompt and checks use this version.", "ok")
         : "Not recorded yet. The prompt and checks stay locked until you enter a version.");
     i.setAttribute("aria-describedby", "engine-version-status");
     wrap.append(st);
@@ -2401,6 +2606,7 @@ function onBuildClick(e) {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.engineering) { setStage("engineering"); return; }
+  if (b.dataset.changeTool) { openToolDialog(); return; }
   if (b.dataset.downloadInstructions) {
     const c = buildContext();
     const text = c.impl === "script" ? "# " + (state.spec.goal.name || "Script brief") + "\n\nTask: " + c.task + "\n\nThis is a script, not an AI system: no model calls.\n"
@@ -2408,35 +2614,48 @@ function onBuildClick(e) {
     if (confirmNoSecrets(text)) download(c.tool.instructionsFile, text, "text/markdown");
     return;
   }
-  if (b.dataset.open) { state.ui.openStep = b.dataset.open; markChanged(false); renderBuild(); focusEl(document.getElementById("step-title")); return; }
+  if (b.dataset.open) {
+    state.ui.openStep = b.dataset.open; notesOpen = false;
+    markChanged(false); renderBuild();
+    const t = $("step-title"); t.scrollIntoView({ block: "nearest" }); focusEl(t);
+    return;
+  }
+  if (b.dataset.complete) {
+    const id = b.dataset.complete, r = stepRecord(id);
+    saveNow();                                    // make sure the revision is current
+    r.status = "reported-passed"; r.checkedAtRevision = state.revision;
+    const pctx = buildContext();
+    const pstep = computeSteps(pctx).find(x => x.id === id);
+    r.depSnapshot = pstep ? depSnapshot(pstep, pctx) : null;
+    markChanged(false); renderBuild();
+    focusEl($("next-step") || $("step-title"));
+    return;
+  }
   if (b.dataset.copy) {
-    const text = document.getElementById(b.dataset.copy).textContent;
-    const done = () => { b.textContent = "Copied ✓"; setTimeout(() => (b.textContent = b.dataset.copy === "fix-text" ? "Copy follow-up prompt" : "Copy prompt"), 1500); };
+    const text = $(b.dataset.copy).textContent;
+    const label = b.textContent;
+    const done = () => { b.textContent = "Copied"; setTimeout(() => (b.textContent = label), 1500); };
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => selectText(b.dataset.copy));
     else selectText(b.dataset.copy);
     return;
   }
-  if (b.dataset.term) {
-    const m = document.getElementById(b.dataset.term);
-    m.hidden = !m.hidden; b.setAttribute("aria-expanded", String(!m.hidden)); return;
-  }
   if (b.dataset.note) {
-    const t = document.getElementById("note-text").value.trim();
+    const t = $("note-text").value.trim();
     if (!t) return;
     stepRecord(b.dataset.note).notes.push({ revision: state.revision, date: new Date().toISOString().slice(0, 10), text: t });
-    markChanged(false); renderBuild(); focusEl(document.getElementById("note-text")); return;
+    notesOpen = true;
+    markChanged(false); renderBuild(); focusEl($("note-text")); return;
   }
   if (b.dataset.skip) {
     const r = stepRecord(b.dataset.skip);
     r.status = "skipped"; r.checkedAtRevision = state.revision;
-    state.ui.openStep = null; markChanged(false); renderBuild(); focusEl(document.getElementById("step-title"));
+    state.ui.openStep = null; markChanged(false); renderBuild(); focusEl($("step-title"));
   }
 }
 function selectText(id) {
-  const range = document.createRange(); range.selectNodeContents(document.getElementById(id));
+  const range = document.createRange(); range.selectNodeContents($(id));
   const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
 }
-
 function saveBuildField(t) {
   const path = t.dataset.path, raw = t.value;
   const start = t.selectionStart, end = t.selectionEnd;
@@ -2445,31 +2664,19 @@ function saveBuildField(t) {
   markChanged(); flushReview(false);
   renderBuild();
   const again = document.querySelector('[data-path="' + path + '"]');
-  if (again) { again.focus({ preventScroll: true }); try { again.setSelectionRange(start, end); } catch (e) { /* not a text field */ } }
+  if (again) { again.focus({ preventScroll: true }); try { again.setSelectionRange(start, end); } catch (err) { /* not a text field */ } }
 }
-
+// Ticking checks never completes a step by itself; "Mark step complete" does
 function onBuildChange(e) {
   const t = e.target;
   if (t.dataset.path) { saveBuildField(t); return; }
   if (t.dataset.check === undefined) return;
-  const id = state.ui.openStep, r = stepRecord(id);
-  const n = document.querySelectorAll("[data-check]").length;
+  const r = stepRecord(state.ui.openStep);
   r.checks[Number(t.dataset.check)] = t.checked;
-  const all = Array.from({ length: n }, (_, i) => !!r.checks[i]).every(Boolean);
-  if (all) {
-    saveNow();                                // make sure the revision is current
-    r.status = "reported-passed"; r.checkedAtRevision = state.revision;
-    const pctx = buildContext();
-    const pstep = computeSteps(pctx).find(x => x.id === id);
-    r.depSnapshot = pstep ? depSnapshot(pstep, pctx) : null;
-    state.ui.openStep = null;                 // move on to the next step
-  } else if (r.status === "reported-passed") {
-    r.status = "in-progress"; r.checkedAtRevision = null;
-  }
+  if (!t.checked && r.status === "reported-passed") { r.status = "in-progress"; r.checkedAtRevision = null; }
   markChanged(false);
   renderBuild();
-  if (all) focusEl(document.getElementById("step-title"));
-  else focusEl(document.getElementById("chk-" + t.dataset.check));
+  focusEl($("chk-" + t.dataset.check));
 }
 
 /* ---------- Canonical example: one stored fixture ---------- */
@@ -2493,10 +2700,10 @@ const EXAMPLE = {
         nonGoals: ["Damaged or late parcels", "Fraud investigation", "Refunds above the order value"],
         metric: { name: "Claims resolved correctly", operator: ">=", target: "98", unit: "% of claims" } },
       tools: [
-        { id: "t1", name: "get_order", impact: "read", execution: "executes", approval: "none", limit: { value: null, unit: "", scope: "" } },
-        { id: "t2", name: "check_tracking", impact: "read", execution: "executes", approval: "none", limit: { value: null, unit: "", scope: "" } },
-        { id: "t3", name: "send_reply", impact: "write", execution: "executes", approval: "none", limit: { value: 1, unit: "email", scope: "action" } },
-        { id: "t4", name: "issue_refund", impact: "irreversible", execution: "executes", approval: "none", limit: { value: null, unit: "", scope: "" } }
+        { id: "t1", name: "get_order", description: "Looks up the order, items and value", impact: "read", execution: "executes", approval: "none", limit: { value: null, unit: "", scope: "" } },
+        { id: "t2", name: "check_tracking", description: "Asks the carrier for the parcel status", impact: "read", execution: "executes", approval: "none", limit: { value: null, unit: "", scope: "" } },
+        { id: "t3", name: "send_reply", description: "Emails the customer", impact: "write", execution: "executes", approval: "none", limit: { value: 1, unit: "email", scope: "action" } },
+        { id: "t4", name: "issue_refund", description: "Pays the money back to the customer's card", impact: "irreversible", execution: "executes", approval: "none", limit: { value: null, unit: "", scope: "" } }
       ],
       authority: { level: 3,
         decidesAlone: ["Whether the carrier status counts as lost", "The wording of the reply"],
@@ -2600,14 +2807,14 @@ function runDevChecks() {
   return { passed: failed.length === 0, total: results.length, failed };
 }
 
-/* ---------- Two-minute overview (read-only) ---------- */
+/* ---------- How it works: read-only tour ---------- */
 
 const tour = { open: false, index: 0, toolId: "claude-code" };
 const TOUR_MOMENTS = [
-  { title: "The two-part verdict", render: tourVerdict },
-  { title: "A blocker fires", render: tourBlocker },
+  { title: "The recommendation", render: tourVerdict },
+  { title: "A blocking risk", render: tourBlocker },
   { title: "The fix", render: tourFix },
-  { title: "Step 6: decide what needs your OK", render: c => tourStep(c, "step-6") },
+  { title: "Step 6: set approval rules", render: c => tourStep(c, "step-6") },
   { title: "The full rehearsal", render: c => tourStep(c, "step-12") },
   { title: "The connection plan", render: c => tourStep(c, "step-13") }
 ];
@@ -2616,61 +2823,79 @@ function tourVerdict(c) {
   withProject(exampleProject(false, tour.toolId), () => {
     const v = evaluateValidate(state.validate), R = VALIDATE_RULES, L = R.authorityLevels[v.authority.level];
     c.append(el("p", {}, el("strong", {}, "Task: "), state.validate.task));
-    c.append(el("p", {}, "The steps are known in advance and nothing has to choose the next step, so this is an architecture decision, not an agent."));
-    c.append(el("h3", {}, "Implementation"), el("p", {}, el("strong", {}, R.implementations[v.impl.id].name)), el("p", {}, R.implementations[v.impl.id].why));
-    c.append(el("h3", {}, "Authority"), el("p", {}, el("strong", {}, "Level " + L.level + " — " + L.name), el("br"), L.meaning));
-    c.append(el("p", {}, "Binding constraints:"), list(v.authority.binding));
-    c.append(el("p", { class: "muted" }, "Only a different fact would change this: a paid refund that could be recovered, or a wrong refund with little consequence, such as orders under €30. A delay before the payout holds the refund; it does not make a paid refund reversible."));
+    c.append(el("dl", { class: "rec" }, el("dt", {}, "Recommended"), el("dd", {}, R.implementations[v.impl.id].name),
+      el("dt", {}, "Permissions"), el("dd", {}, L.plain)));
+    c.append(el("p", {}, "The steps are known in advance and nothing has to choose the next one, so this is a fixed workflow, not an agent. A paid refund can't be taken back, so a person approves each one."));
+    c.append(el("details", { class: "disclosure" }, el("summary", {}, "How it was calculated"), list(v.authority.binding)));
   });
 }
 function tourBlocker(c) {
-  withProject(exampleProject(false, tour.toolId), () => {
-    const shown = visibleFindings(evaluateDesign(), false);
-    const b1 = shown.find(f => f.id === "B1");
-    c.append(el("p", {}, "The example design has deliberate flaws: authority set to 3, issue_refund with no approval and no limit, two failure modes, no prompt-injection case and no live monitor."));
-    c.append(el("div", { class: "note" }, el("strong", {}, "⛔ " + b1.id + " · " + b1.message), el("br"), b1.hint));
-    c.append(el("p", {}, "All findings in the flawed design:"), list(shown.map(f => FINDING_ICON[f.type] + " " + f.id + " · " + f.message)));
-    c.append(el("p", { class: "muted" }, "Prompt injection matters here because customers write the messages the AI reads."));
+  const info = withProject(exampleProject(false, tour.toolId), () => {
+    const ev = evaluateDesign();
+    return { row: rowSummary("tools", state.spec.tools[3]), b1: riskCopy(ev.findings.find(x => x.id === "B1"), ev) };
   });
+  c.append(el("p", {}, "In the first draft, the refund tool looked like this:"), el("p", { class: "sample-row" }, info.row));
+  c.append(el("div", { class: "note bad" }, ico("block"), el("span", {}, el("strong", {}, info.b1.title), el("br"),
+    "This is blocking: the build plan stays locked until it is fixed.")));
+  c.append(el("p", { class: "muted" }, "Prompt injection also matters here, because customers write the messages the AI reads."));
 }
 function tourFix(c) {
-  c.append(el("p", {}, "Each fix changes the design, and the same rules run again:"), list(EXAMPLE.fixes.map(f => f.label + " (" + f.finding + ")")));
-  withProject(exampleProject(true, tour.toolId), () => {
-    const ev = evaluateDesign();
-    const shown = visibleFindings(ev, true);
-    c.append(el("p", {}, el("span", { class: "badge " + (ev.designComplete ? "complete" : "incomplete") }, ev.designComplete ? "✓ Design complete" : "◐ Design not complete"),
-      " · " + shown.length + " open findings"));
-    c.append(el("p", { class: "provisional" }, DESIGN_RULES.disclaimer));
+  const snap = fixed => withProject(exampleProject(fixed, tour.toolId), () => {
+    const ev = evaluateDesign(), sp = state.spec;
+    const risks = ev.findings.filter(f => f.id !== "B9"), fms = filledRows(sp.failureModes);
+    return {
+      level: "Level " + sp.authority.level,
+      refund: rowSummary("tools", sp.tools[3]).split(" · ").slice(2).join(" · "),
+      approvals: sp.checkpoints.length ? rowSummary("checkpoints", sp.checkpoints[0]) : "None",
+      risks: fms.length + (fms.some(f => f.category === "prompt-injection") ? ", including prompt injection" : ", no prompt injection"),
+      monitor: sp.evals.some(e => e.type === "live") ? "Yes" : "No",
+      blocking: String(risks.filter(f => f.type === "blocker").length),
+      suggestions: String(risks.filter(f => f.type !== "blocker").length),
+      complete: ev.designComplete
+    };
   });
+  const a = snap(false), b = snap(true);
+  const tb = el("tbody");
+  for (const [label, k] of [["Permission level", "level"], ["issue_refund", "refund"], ["Approval checkpoint", "approvals"], ["Risks described", "risks"],
+    ["Live monitor", "monitor"], ["Blocking risks", "blocking"], ["Suggestions", "suggestions"]]) {
+    tb.append(el("tr", {}, el("th", { scope: "row" }, label), el("td", {}, a[k]), el("td", {}, b[k])));
+  }
+  c.append(el("p", {}, "Each fix changes the design, and the same rules run again."),
+    el("table", { class: "compare" }, el("thead", {}, el("tr", {}, el("th", {}, el("span", { class: "visually-hidden" }, "Item")), el("th", {}, "First draft"), el("th", {}, "After the fixes"))), tb));
+  if (b.complete) c.append(el("p", {}, iconText("check", "Design complete: the build plan opens.", "ok")));
+  c.append(el("p", { class: "provisional" }, DESIGN_RULES.disclaimer));
 }
 function tourStep(c, id) {
   withProject(exampleProject(true, tour.toolId), () => {
     const steps = computeSteps(buildContext());
     const s = steps.find(x => x.id === id);
-    c.append(el("p", { class: "muted" }, "Step list: " + steps.map(x => x.number).join(" · ")));
-    c.append(el("h3", {}, "Step " + s.number + " · " + s.title), el("p", {}, s.what), el("p", { class: "muted" }, s.why));
-    c.append(el("pre", { class: "prompt" }, s.prompt), el("p", {}, "Check it worked:"), list(s.checks.map(x => "☐ " + x)));
+    c.append(el("p", { class: "muted small" }, "Step " + s.number + " of the " + steps.length + "-step build plan"));
+    c.append(el("h3", {}, s.title), el("p", {}, s.what), el("p", {}, "Check it worked:"), list(s.checks));
+    c.append(el("details", { class: "disclosure" }, el("summary", {}, "View sample prompt"), el("pre", { class: "prompt" }, s.prompt)));
   });
 }
-
 function renderOverview() {
-  const box = document.getElementById("overview-body");
+  const box = $("overview-body");
   box.textContent = "";
   const m = TOUR_MOMENTS[tour.index];
-  box.append(el("p", { class: "muted" }, "Moment " + (tour.index + 1) + " of " + TOUR_MOMENTS.length + " · read-only"));
-  box.append(el("h2", {}, m.title));
+  box.append(el("p", { class: "tour-count" }, (tour.index + 1) + " of " + TOUR_MOMENTS.length), el("h2", {}, m.title));
   m.render(box);
-  document.getElementById("tour-prev").disabled = tour.index === 0;
-  document.getElementById("tour-next").disabled = tour.index === TOUR_MOMENTS.length - 1;
-  document.getElementById("tour-tool").value = tour.toolId;
+  $("tour-prev").disabled = tour.index === 0;
+  $("tour-next").disabled = tour.index === TOUR_MOMENTS.length - 1;
+  $("tour-tool").value = tour.toolId;
 }
-function openOverview() { tour.open = true; tour.index = 0; showOverlayScreen("overview"); renderOverview(); }
+function openOverview() {
+  tour.open = true; tour.index = 0;
+  document.body.dataset.stage = "overview";
+  showOverlayScreen("overview"); renderOverview();
+  focusStageHeading();
+}
 
-/* ---------- Explore the full example (editable, separate from the user's project) ---------- */
+/* ---------- Try an example (editable, separate from the user's project) ---------- */
 
 let exploreMode = false, stashedProject = null;
 function enterExplore() {
-  if (exploreMode) return;
+  if (exploreMode) { tour.open = false; render(); return; }
   saveNow();
   stashedProject = {};
   for (const k of Object.keys(state)) { stashedProject[k] = state[k]; delete state[k]; }
@@ -2679,6 +2904,7 @@ function enterExplore() {
   exploreMode = true;
   tour.open = false;
   afterProjectSwap();
+  toast("Opened the lost-parcel example. Your project is kept.");
 }
 function leaveExplore() {
   if (!exploreMode) return;
@@ -2687,15 +2913,17 @@ function leaveExplore() {
   Object.assign(state, stashedProject);
   stashedProject = null; exploreMode = false;
   afterProjectSwap();
+  toast("Back to your project.");
 }
 function afterProjectSwap() {
-  document.getElementById("explore-banner").hidden = !exploreMode;
+  $("explore-banner").hidden = !exploreMode;
+  pendingToolId = null;
   renderToolOptions(); buildValidateInputs(); renderValidate(); render();
-  showSaveStatus(exploreMode ? "" : (state.revision ? "Revision " + state.revision + " · saved" : "Not saved yet"));
+  showSaveStatus();
   window.scrollTo(0, 0);
 }
 function showOverlayScreen(name) {
-  for (const s of document.querySelectorAll("main > section.screen")) s.hidden = s.id !== "screen-" + name;
+  for (const sc of document.querySelectorAll("main > section.screen")) sc.hidden = sc.id !== "screen-" + name;
 }
 
 /* ---------- Exports ---------- */
@@ -2705,6 +2933,7 @@ function download(filename, text, type) {
   const a = el("a", { href: URL.createObjectURL(blob), download: filename });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast("Downloaded " + filename);
 }
 const SECRET_PATTERNS = [/sk-[A-Za-z0-9_-]{16,}/, /AKIA[0-9A-Z]{16}/, /xai-[A-Za-z0-9]{20,}/, /gh[pousr]_[A-Za-z0-9]{30,}/,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\b(api[_-]?key|secret|token|password)\b\s*[:=]\s*\S{8,}/i];
@@ -2765,7 +2994,7 @@ function exportBuildPlan() {
   for (const s of steps) {
     const r = state.build.steps[s.id] || { status: "not-started", checks: [], notes: [] };
     parts.push("## Step " + s.number + " · " + s.title + (s.optional ? " (optional)" : ""),
-      "Status: " + STATUS_TEXT[r.status].replace(/^\S+ /, "") + (r.status === "reported-passed" ? " at revision " + r.checkedAtRevision : ""), "",
+      "Status: " + STATUS_LABEL[r.status] + (r.status === "reported-passed" ? " at revision " + r.checkedAtRevision : ""), "",
       "**What you're doing:** " + s.what, "", "**Why it matters:** " + s.why, "", "```text", s.prompt, "```", "", "Check it worked:",
       ...s.checks.map((c, i) => "- [" + (r.checks[i] ? "x" : " ") + "] " + c), "");
     if (r.notes.length) parts.push("Notes:", ...r.notes.map(n => "- Revision " + n.revision + ": " + n.text), "");
@@ -2819,8 +3048,8 @@ function migrateV1(old) {
 }
 function importProject(text) {
   let data;
-  try { data = JSON.parse(text); } catch (e) { alert("That file is not valid JSON."); return; }
-  if (!data || typeof data !== "object") { alert("That file is not an Agent Blueprint project."); return; }
+  try { data = JSON.parse(text); } catch (e) { toast("That file is not a valid backup (it isn't JSON).", "error"); return; }
+  if (!data || typeof data !== "object") { toast("That file is not an Agent Blueprint backup.", "error"); return; }
   let p;
   if (data.schemaVersion === 2) {
     delete data.derived;                                       // derived values are never trusted
@@ -2828,69 +3057,66 @@ function importProject(text) {
     if (!p.buildTool || !TOOL_PROFILES.profiles[p.buildTool.id]) p.buildTool = { id: "claude-code", profileVersion: TOOL_PROFILES.version };
   } else if (data.version === 1 || data.schemaVersion === 1 || data.readinessScore !== undefined || (data.spec && !data.schemaVersion)) {
     p = migrateV1(data);
-  } else { alert("This file is not a recognised Agent Blueprint project."); return; }
-  if (!Array.isArray(p.spec.tools) || typeof p.validate !== "object") { alert("The project data is incomplete and was not imported."); return; }
-  if (!confirm("Replace your current project with the imported one? Your current work will be overwritten (export it first if you want to keep it).")) return;
+  } else { toast("That file is not a recognised Agent Blueprint backup.", "error"); return; }
+  if (!Array.isArray(p.spec.tools) || typeof p.validate !== "object") { toast("That backup is incomplete, so nothing was restored.", "error"); return; }
+  if (!confirm("Replace your current project with this backup? Your current work will be overwritten. Download a backup of it first if you want to keep it.")) return;
   if (exploreMode) leaveExplore();
   for (const k of Object.keys(state)) delete state[k];
   Object.assign(state, p);
   markChanged(false); fieldChanged = true; saveNow();
   afterProjectSwap();
+  toast("Restored “" + (state.spec.goal.name || "Untitled project") + "” from the backup.");
 }
 
 function startBlank() {
-  if (!confirm("Start a blank project? Your current project will be replaced. Export it first if you want to keep it.")) return;
+  if (!confirm("Start a new blank project? Your current project will be replaced. Download a backup first if you want to keep it.")) return;
   if (exploreMode) leaveExplore();
   for (const k of Object.keys(state)) delete state[k];
   Object.assign(state, createProject());
   try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* storage unavailable: the app still works */ }
   afterProjectSwap();
+  toast("Started a new blank project.");
 }
 
+const STAGE_ICON = { current: "dot", done: "check", todo: "circle", locked: "lock", recheck: "recheck", na: "circle" };
 function updateStepper() {
   const states = stageStates();
   const simOk = !!state.buildTool && simulationPassed();
-  document.getElementById("eng-li").hidden = !simOk;
-  document.getElementById("eng-sep").hidden = !simOk;
+  $("eng-li").hidden = !simOk;
   document.querySelectorAll("nav.stepper button").forEach(btn => {
     const st = states[btn.dataset.stage];
-    btn.disabled = !state.buildTool || (st && st.key === "locked") || (btn.dataset.stage === "engineering" && !simOk);
-    btn.title = st && st.key === "locked" ? st.why : "";
+    btn.disabled = !state.buildTool || (st && (st.key === "locked" || st.key === "na")) || (btn.dataset.stage === "engineering" && !simOk);
+    btn.title = st && st.why ? st.why : "";
     if (btn.dataset.stage === state.ui.stage) btn.setAttribute("aria-current", "step");
     else btn.removeAttribute("aria-current");
     let tag = btn.querySelector(".sstate");
     if (st) {
       if (!tag) { tag = el("span", { class: "sstate" }); btn.append(tag); }
-      tag.textContent = st.text;
+      tag.textContent = "";
+      tag.append(ico(STAGE_ICON[st.key]), el("span", {}, st.text));
     }
   });
 }
 
+function syncProjectName() {
+  const n = $("project-name");
+  if (n && document.activeElement !== n) n.value = state.spec.goal.name || "";
+}
+
 function render() {
-  document.getElementById("screen-overview").hidden = true;
-  for (const s of ["tool", "validate", "design", "build", "script", "engineering"]) {
-    document.getElementById("screen-" + s).hidden = state.ui.stage !== s;
-  }
+  document.body.dataset.stage = tour.open ? "overview" : state.ui.stage;
+  $("screen-overview").hidden = true;
+  for (const sc of ["tool", "validate", "design", "build", "engineering"]) $("screen-" + sc).hidden = state.ui.stage !== sc;
+  $("stepper").hidden = !state.buildTool;
   if (tour.open) { showOverlayScreen("overview"); return; }
   if (state.ui.stage === "design") renderDesign();
   if (state.ui.stage === "build") renderBuild();
   if (!storageOk) showStorageNotice();
-  updateStepper();
-
-  const status = document.getElementById("tool-status");
-  const change = document.getElementById("change-tool");
-  if (state.buildTool) {
-    const p = TOOL_PROFILES.profiles[state.buildTool.id];
-    status.textContent = "Building with " + p.name + " · profile " + TOOL_PROFILES.version + " · " + profileCheckedLabel();
-    change.hidden = false;
-    document.getElementById("build-profile-note").textContent = profileCheckedLabel();
-  } else {
-    status.textContent = "No build tool chosen";
-    change.hidden = true;
-  }
+  if (state.buildTool) updateStepper();
+  syncProjectName();
 }
 
-// Stage states for the stepper: done, current, locked or needs recheck (shown by icon and text)
+// Stage states for the stepper, shown by icon and text
 function stageStates() {
   const v = evaluateValidate(state.validate);
   const vReady = v.ready;
@@ -2898,14 +3124,14 @@ function stageStates() {
   const cur = state.ui.stage;
   const label = (key, text) => ({ key, text });
   const out = {};
-  out.validate = cur === "validate" ? label("current", "● current") : vReady ? label("done", "✓ done") : label("todo", "○ to do");
-  if (!vReady) out.design = { key: "locked", text: "🔒 locked", why: "Locked until Validate gives a recommendation" };
-  else if (isScript) out.design = { key: "locked", text: "— not needed", why: "A script does not need the Design stage" };
-  else out.design = cur === "design" ? label("current", "● current") : evaluateDesign().designComplete ? label("done", "✓ done") : label("todo", "○ to do");
-  if (!buildAllowed()) out.build = { key: "locked", text: "🔒 locked", why: "Locked until Design complete" };
-  else if (Object.values(state.build.steps).some(r => r.status === "needs-recheck")) out.build = label("recheck", "⟳ needs recheck");
-  else if (cur === "build") out.build = label("current", "● current");
-  else out.build = simulationPassed() ? label("done", "✓ done") : label("todo", "○ to do");
+  out.validate = cur === "validate" ? label("current", "Current") : vReady ? label("done", "Done") : label("todo", "To do");
+  if (!vReady) out.design = { key: "locked", text: "Unlocks after Assess", why: "Answer the Assess questions to unlock this stage" };
+  else if (isScript) out.design = { key: "na", text: "Not needed", why: "A script does not need this stage" };
+  else out.design = cur === "design" ? label("current", "Current") : evaluateDesign().designComplete ? label("done", "Done") : label("todo", "To do");
+  if (!buildAllowed()) out.build = { key: "locked", text: "Unlocks after Define", why: "Complete the design to unlock the build plan" };
+  else if (Object.values(state.build.steps).some(r => r.status === "needs-recheck")) out.build = label("recheck", "Needs recheck");
+  else if (cur === "build") out.build = label("current", "Current");
+  else out.build = simulationPassed() ? label("done", "Done") : label("todo", "To do");
   return out;
 }
 
@@ -2915,84 +3141,141 @@ function focusEl(n) {
   n.focus({ preventScroll: true });
   n.scrollIntoView({ block: "nearest" });
 }
-
 function focusStageHeading() {
   const scr = document.querySelector("main > section.screen:not([hidden])");
   const h = scr && scr.querySelector("h1");
   if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: false }); }
 }
 
-/* ---------- Events ---------- */
+/* ---------- Changing the coding tool: preview the impact before applying ---------- */
 
-document.getElementById("tool-options").addEventListener("change", e => {
-  if (e.target.name !== "tool") return;
+function passedSteps() {
+  if (!state.buildTool || !buildAllowed()) return [];
+  return computeSteps(buildContext()).filter(s => (state.build.steps[s.id] || {}).status === "reported-passed");
+}
+let toolDialogChoice = null;
+function openToolDialog(preselect) {
+  toolDialogChoice = preselect || (state.buildTool && state.buildTool.id);
+  const box = $("tool-dialog-options");
+  box.textContent = "";
+  for (const p of Object.values(TOOL_PROFILES.profiles)) {
+    const i = el("input", { type: "radio", name: "tool-dialog", value: p.id });
+    i.checked = p.id === toolDialogChoice;
+    box.append(el("label", { class: "tool-option" }, i, el("span", {}, el("strong", {}, p.name), el("small", {}, p.shownAs))));
+  }
+  updateToolDialogImpact();
+  $("tool-dialog").showModal();
+}
+function updateToolDialogImpact() {
+  const box = $("tool-dialog-impact");
+  box.textContent = "";
+  const same = toolDialogChoice === (state.buildTool && state.buildTool.id);
+  const passed = same ? [] : passedSteps();
+  if (same) box.append(el("p", { class: "muted" }, "This is the current tool."));
+  else if (!passed.length) box.append(el("p", {}, "No steps are reported passed yet, so nothing needs a recheck."));
+  else box.append(el("div", { class: "note" }, ico("recheck"), el("span", {}, passed.length + " reported " + (passed.length === 1 ? "step goes" : "steps go") +
+    " back to Needs recheck, because files and controls differ. Their notes are kept as history.")), list(passed.map(st => "Step " + st.number + ": " + st.title)));
+  $("tool-dialog-apply").disabled = same;
+}
+function applyToolChange(id) {
   const prev = state.buildTool && state.buildTool.id;
-  state.buildTool = { id: e.target.value, profileVersion: TOOL_PROFILES.version };
-  const affected = prev && prev !== e.target.value ? markToolChangeRecheck() : [];
+  if (prev === id) return;
+  state.buildTool = { id, profileVersion: TOOL_PROFILES.version };
+  if (prev) markToolChangeRecheck();
   markChanged();
   pendingAffected = [];
-  if (affected.length) showDependencyReview("the build tool", affected);
-  document.getElementById("tool-continue").disabled = false;
-  render();
-});
-
-document.getElementById("tool-form").addEventListener("submit", e => {
-  e.preventDefault();
-  if (!state.buildTool) return;
-  setStage("validate");
-  render();
-  document.getElementById("validate-heading").focus?.();
-});
-
-document.querySelectorAll("nav.stepper button").forEach(btn =>
-  btn.addEventListener("click", () => { setStage(btn.dataset.stage); })
-);
-
-document.getElementById("change-tool").addEventListener("click", () => {
-  setStage("tool");
+  pendingToolId = null;
   renderToolOptions();
   render();
+  toast("Coding tool changed to " + TOOL_PROFILES.profiles[id].name + ".");
+}
+
+/* ---------- Events ---------- */
+
+$("tool-options").addEventListener("change", e => {
+  if (e.target.name !== "tool") return;
+  pendingToolId = e.target.value;
+  $("tool-continue").disabled = false;
+});
+$("tool-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const id = pendingToolId || (state.buildTool && state.buildTool.id);
+  if (!id) return;
+  if (state.buildTool && state.buildTool.id !== id && passedSteps().length) { openToolDialog(id); return; }
+  if (!state.buildTool || state.buildTool.id !== id) {
+    const prev = state.buildTool && state.buildTool.id;
+    state.buildTool = { id, profileVersion: TOOL_PROFILES.version };
+    if (prev) markToolChangeRecheck();
+    markChanged();
+    pendingAffected = [];
+  }
+  pendingToolId = null;
+  setStage("validate");
+});
+$("tool-dialog-options").addEventListener("change", e => { toolDialogChoice = e.target.value; updateToolDialogImpact(); });
+$("tool-dialog-cancel").addEventListener("click", () => $("tool-dialog").close());
+$("tool-dialog-apply").addEventListener("click", () => {
+  $("tool-dialog").close();
+  applyToolChange(toolDialogChoice);
+  if (state.ui.stage === "tool") setStage("validate");
 });
 
-document.getElementById("validate-form").addEventListener("change", onValidateInput);
-document.getElementById("validate-form").addEventListener("input", e => { if (e.target.dataset.path) onValidateInput(e); });
-document.getElementById("validate-form").addEventListener("submit", e => e.preventDefault());
-document.getElementById("script-back").addEventListener("click", () => { setStage("validate"); });
+document.querySelectorAll("nav.stepper button").forEach(btn => btn.addEventListener("click", () => setStage(btn.dataset.stage)));
 
-const buildPlan = document.getElementById("build-plan");
+$("validate-form").addEventListener("change", onValidateInput);
+$("validate-form").addEventListener("input", e => { if (e.target.dataset.path) onValidateInput(e); });
+$("validate-form").addEventListener("submit", e => e.preventDefault());
+
+const buildPlan = $("build-plan");
 buildPlan.addEventListener("click", onBuildClick);
 buildPlan.addEventListener("change", onBuildChange);
 buildPlan.addEventListener("input", e => { if (e.target.dataset.path) saveBuildField(e.target); });
 
-const $ = id => document.getElementById(id);
-$("open-overview").addEventListener("click", openOverview);
-$("open-explore").addEventListener("click", enterExplore);
-$("tour-explore").addEventListener("click", enterExplore);
-$("leave-explore").addEventListener("click", leaveExplore);
-$("tour-close").addEventListener("click", () => { tour.open = false; render(); });
-$("tour-prev").addEventListener("click", () => { tour.index--; renderOverview(); });
-$("tour-next").addEventListener("click", () => { tour.index++; renderOverview(); });
-$("tour-tool").addEventListener("change", e => { tour.toolId = e.target.value; renderOverview(); });
-$("start-blank").addEventListener("click", startBlank);
-$("eng-back").addEventListener("click", () => setStage("build"));
-document.addEventListener("keydown", e => {
-  if (e.key !== "Escape") return;
-  const m = document.querySelector(".menu[open]");
-  if (m) { m.removeAttribute("open"); m.querySelector("summary").focus(); }
-});
-const closeMenu = () => document.querySelector(".menu").removeAttribute("open");
-$("export-spec").addEventListener("click", () => { closeMenu(); exportSpec(); });
-$("export-plan").addEventListener("click", () => { closeMenu(); exportBuildPlan(); });
-$("export-json").addEventListener("click", () => { closeMenu(); exportJson(); });
-$("import-file").addEventListener("change", e => {
-  const f = e.target.files[0]; if (!f) return;
-  f.text().then(t => { closeMenu(); importProject(t); e.target.value = ""; });
-});
-
-const designCanvas = document.getElementById("design-canvas");
+const designCanvas = $("design-canvas");
 designCanvas.addEventListener("input", onDesignInput);
 designCanvas.addEventListener("change", onDesignInput);
 designCanvas.addEventListener("click", onDesignClick);
+
+$("project-name").addEventListener("input", e => {
+  state.spec.goal.name = e.target.value;
+  markChanged();
+});
+$("project-name").addEventListener("change", () => { if (state.ui.stage === "design") renderDesign(); });
+$("save-status").addEventListener("click", e => {
+  if (e.target.id !== "save-retry") return;
+  storageOk = true; dirty = true; saveNow();
+});
+
+const menu = $("project-menu");
+const closeMenu = () => menu.removeAttribute("open");
+$("menu-example").addEventListener("click", () => { closeMenu(); enterExplore(); });
+$("menu-tour").addEventListener("click", () => { closeMenu(); openOverview(); });
+$("entry-example").addEventListener("click", enterExplore);
+$("entry-tour").addEventListener("click", openOverview);
+$("export-spec").addEventListener("click", () => { closeMenu(); exportSpec(); });
+$("export-plan").addEventListener("click", () => { closeMenu(); exportBuildPlan(); });
+$("export-json").addEventListener("click", () => { closeMenu(); exportJson(); });
+$("import-choose").addEventListener("click", () => $("import-file").click());
+$("import-file").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  closeMenu();
+  toast("Reading " + f.name + "…");
+  f.text().then(t => { importProject(t); e.target.value = ""; }, () => toast("Could not read " + f.name + ".", "error"));
+});
+$("start-blank").addEventListener("click", () => { closeMenu(); startBlank(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && menu.open) { closeMenu(); menu.querySelector("summary").focus(); }
+});
+document.addEventListener("click", e => { if (menu.open && !menu.contains(e.target)) closeMenu(); });
+
+$("leave-explore").addEventListener("click", leaveExplore);
+$("tour-explore").addEventListener("click", enterExplore);
+$("tour-close").addEventListener("click", () => { tour.open = false; render(); focusStageHeading(); });
+$("tour-prev").addEventListener("click", () => { tour.index--; renderOverview(); });
+$("tour-next").addEventListener("click", () => { tour.index++; renderOverview(); });
+$("tour-tool").addEventListener("change", e => { tour.toolId = e.target.value; renderOverview(); });
+$("eng-back").addEventListener("click", () => setStage("build"));
 
 {
   const dc = runDevChecks();
@@ -3005,7 +3288,7 @@ designCanvas.addEventListener("click", onDesignClick);
   }
 }
 renderToolOptions();
-showSaveStatus(state.revision ? "Revision " + state.revision + " · saved" : "Not saved yet");
+showSaveStatus();
 buildValidateInputs();
 renderValidate();
 render();
