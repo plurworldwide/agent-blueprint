@@ -110,6 +110,9 @@
   dialog#dep-review::backdrop { background: rgba(0,0,0,.35); }
   dialog#dep-review h2 { margin-top: 0; font-size: 1.15rem; }
   .history { color: var(--muted); }
+  .field-status { font-size: .85rem; margin: .3rem 0 0; }
+  .field-status.ok { color: var(--done); }
+  .field-status.missing { color: var(--muted); }
 
   main:has(#screen-design:not([hidden])) { max-width: 76rem; }
   .findings { border: 1px solid var(--line); border-radius: 10px; padding: 1rem; background: var(--panel); }
@@ -1866,10 +1869,10 @@ function buildContext() {
     firstNonGoal: sp.goal.nonGoals[0] || "a request outside the goal",
     stopOwner: sp.authority.stop.owner || "the named owner",
     launchCriteria: sp.launchCriteria || "[launch criteria not set]",
-    engineVersion: state.build.configuration.engineVersion
-      ? "version " + state.build.configuration.engineVersion
+    engineVersion: recordedEngineVersion()
+      ? "version " + recordedEngineVersion()
       : "[record the version to install above first]",
-    engineVersionPlain: state.build.configuration.engineVersion || "[not recorded]",
+    engineVersionPlain: recordedEngineVersion() || "[not recorded]",
     irreversibleLine: irreversible.length ? "These tools are irreversible and must only print SIMULATED: " + names(irreversible) + "." : "",
     irreversibleCheck: irreversible.length ? "Calling " + irreversible[0].label + " only prints SIMULATED and changes nothing"
       : "No tool changes anything outside the simulation",
@@ -2114,7 +2117,7 @@ function renderBuild() {
   header.append(
     el("p", {}, el("strong", {}, "Build plan · " + (ctx.impl === "script" ? "Script" : R.implementations[ctx.impl].name) + " · Authority level " + L.level + " (" + L.name + ")")),
     el("p", { class: "muted" }, "Templates " + STEP_TEMPLATES.version + " · Build tool " + ctx.tool.name + ", profile " + TOOL_PROFILES.version +
-      " · Engine " + ctx.tool.engine + (cfg.engineVersion ? " " + cfg.engineVersion + " (confirmed in step 3)" : " (version not yet confirmed)") +
+      " · Engine " + ctx.tool.engine + (recordedEngineVersion() ? " " + recordedEngineVersion() + " (recorded in step 3)" : " (version not yet recorded)") +
       " · Model " + (cfg.model || "not recorded"))
   );
   box.append(header);
@@ -2180,7 +2183,7 @@ function renderStepCard(s, r, ctx) {
   card.append(el("h3", {}, "The prompt"));
   const pre = el("pre", { class: "prompt", id: "prompt-text" }, s.prompt);
   const copy = el("button", { type: "button", "data-copy": "prompt-text" }, "Copy prompt");
-  const needsVersion = s.config && !state.build.configuration.engineVersion;
+  const needsVersion = s.config && !recordedEngineVersion();
   if (needsVersion) {
     copy.disabled = true;
     card.append(el("div", { class: "note", role: "status" },
@@ -2234,11 +2237,23 @@ function renderStepCard(s, r, ctx) {
   return card;
 }
 
+function recordedEngineVersion() { return String(state.build.configuration.engineVersion || "").trim(); }
+
 function bField(label, path, placeholder) {
   const id = fieldId();
-  const i = el("input", { type: "text", id, placeholder });
+  const i = el("input", { type: "text", id, placeholder, autocomplete: "off" });
   i.dataset.path = path; i.value = getAt(path) || "";
-  return el("div", { class: "dfield" }, el("label", { for: id }, label), i);
+  const wrap = el("div", { class: "dfield" }, el("label", { for: id }, label), i);
+  if (path === "build.configuration.engineVersion") {
+    const v = recordedEngineVersion();
+    const where = exploreMode ? "in this example copy" : storageOk ? "on this device" : "for this session only (this browser can't save)";
+    const st = el("p", { class: "field-status " + (v ? "ok" : "missing"), id: "engine-version-status", role: "status" },
+      v ? "✓ Recorded " + where + ": " + v + ". The prompt and checks use this version."
+        : "Not recorded yet. The prompt and checks stay locked until you enter a version.");
+    i.setAttribute("aria-describedby", "engine-version-status");
+    wrap.append(st);
+  }
+  return wrap;
 }
 
 function onBuildClick(e) {
@@ -2281,9 +2296,20 @@ function selectText(id) {
   const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
 }
 
+function saveBuildField(t) {
+  const path = t.dataset.path, raw = t.value;
+  const start = t.selectionStart, end = t.selectionEnd;
+  if (getAt(path) === raw) return;
+  setAt(path, raw);                      // stored as typed; read trimmed via recordedEngineVersion()
+  markChanged(); flushReview(false);
+  renderBuild();
+  const again = document.querySelector('[data-path="' + path + '"]');
+  if (again) { again.focus({ preventScroll: true }); try { again.setSelectionRange(start, end); } catch (e) { /* not a text field */ } }
+}
+
 function onBuildChange(e) {
   const t = e.target;
-  if (t.dataset.path) { setAt(t.dataset.path, t.value.trim()); markChanged(); flushReview(false); renderBuild(); return; }
+  if (t.dataset.path) { saveBuildField(t); return; }
   if (t.dataset.check === undefined) return;
   const id = state.ui.openStep, r = stepRecord(id);
   const n = document.querySelectorAll("[data-check]").length;
@@ -2592,7 +2618,7 @@ function exportBuildPlan() {
     "# Build plan: " + (state.spec.goal.name || "Untitled"), "",
     "**Status:** " + st.status + " · " + st.blockers + " open blockers", "**Versions:** " + versionsLine(),
     "**Recorded configuration:** templates " + STEP_TEMPLATES.version + " · build tool " + ctx.tool.name + " (profile " + TOOL_PROFILES.version +
-      ") · engine " + ctx.tool.engine + " " + (cfg.engineVersion || "(version not confirmed)") + " · model " + (cfg.model || "not recorded"), "",
+      ") · engine " + ctx.tool.engine + " " + (recordedEngineVersion() || "(version not recorded)") + " · model " + (cfg.model || "not recorded"), "",
     "> Agent Blueprint can't see your code. Results are what you report. Work one step at a time.", ""
   ];
   for (const s of steps) {
@@ -2795,6 +2821,7 @@ document.getElementById("script-back").addEventListener("click", () => { setStag
 const buildPlan = document.getElementById("build-plan");
 buildPlan.addEventListener("click", onBuildClick);
 buildPlan.addEventListener("change", onBuildChange);
+buildPlan.addEventListener("input", e => { if (e.target.dataset.path) saveBuildField(e.target); });
 
 const $ = id => document.getElementById(id);
 $("open-overview").addEventListener("click", openOverview);
