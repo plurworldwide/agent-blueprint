@@ -945,9 +945,10 @@ function createProject() {
     validate: {
       task: "",
       structure: { stepsKnown: null, chooseNext: null, stepCount: null },
-      scores: { variability: 3, judgment: 3, reversibility: 3, consequence: 3,
-                verifiability: 3, dataReliability: 3, volume: 3, latency: 3 },
-      regulated: false,
+      // Every rating starts unanswered: an untouched rating is never treated as a reviewed fact.
+      scores: { variability: null, judgment: null, reversibility: null, consequence: null,
+                verifiability: null, dataReliability: null, volume: null, latency: null },
+      regulated: null,
       value: { currentCostPerTask: "", expectedBenefit: "", requiredResponseTime: "" }
     },
     spec: {
@@ -1053,6 +1054,8 @@ function evaluateImplementation(v, R) {
   if (!stepsKnown) out.missing.push("Are the steps known in advance?");
   if (!chooseNext) out.missing.push("Must the system choose what to do next?");
   if (stepsKnown === "yes" && chooseNext === "no" && !stepCount) out.missing.push("Does the task take one step or several?");
+  if (variability == null) out.missing.push("Input variability");
+  if (judgment == null) out.missing.push("Judgment required");
   if (out.missing.length) return out;
 
   // I1: Unsure answers
@@ -1139,6 +1142,12 @@ function evaluateValidate(v, R = VALIDATE_RULES) {
   const res = { impl, authority: null, warnings: [], assumptions: [], status: null, ready: false };
   if (!v.task.trim()) impl.missing.unshift("Task description");
   if (impl.missing.length) { res.status = "needs-answers"; return res; }
+
+  // The permission level needs every safety and value rating answered (Unknown counts as an answer)
+  res.unanswered = ["reversibility", "consequence", "verifiability", "dataReliability", "volume", "latency"]
+    .filter(f => v.scores[f] == null).map(f => R.questions[f].text);
+  if (v.regulated == null) res.unanswered.push(R.questions.regulated.text);
+  if (res.unanswered.length) { res.status = "needs-answers"; return res; }
 
   res.authority = evaluateAuthority(v, impl, R);
 
@@ -1262,10 +1271,10 @@ function renderValidate() {
   const out = document.getElementById("verdict");
   out.textContent = "";
   const summary = el("span", { class: "verdict-summary" },
-    res.status === "needs-answers" ? "Answer the questions to see a recommendation"
+    res.status === "needs-answers" && !(res.unanswered && res.unanswered.length) ? "Answer the questions to see a recommendation"
       : (res.impl.id ? (res.impl.tentative ? "Tentative: " : "") + R.implementations[res.impl.id].name : "No recommendation yet") +
         (res.authority ? " · Level " + res.authority.level + " (" + R.authorityLevels[res.authority.level].name + ")" : "") +
-        " · " + (res.status === "complete" ? "Complete" : "Assessment incomplete"));
+        " · " + (res.status === "complete" ? "Complete" : res.status === "needs-answers" ? "Rate the risks to finish" : "Assessment incomplete"));
   const toggle = el("button", { type: "button", class: "verdict-toggle", "aria-expanded": String(verdictExpanded), "aria-controls": "verdict" },
     verdictExpanded ? "Hide details" : "Show details");
   toggle.addEventListener("click", () => {
@@ -1277,7 +1286,7 @@ function renderValidate() {
   out.classList.toggle("expanded", verdictExpanded);
   out.append(el("div", { class: "verdict-head" }, el("h2", {}, "Verdict"), summary, toggle));
 
-  if (res.status === "needs-answers") {
+  if (res.impl.missing.length) {
     out.append(el("p", {}, "Answer these to see a recommendation:"), list(res.impl.missing));
     return;
   }
@@ -1294,7 +1303,17 @@ function renderValidate() {
     if (impl.tentative) out.append(el("p", { class: "muted" }, "Tentative until the Unsure answer is clarified."));
   }
 
-  // Authority
+  // Authority: only once every rating has been answered
+  if (!res.authority) {
+    out.append(el("h3", {}, "Authority"));
+    out.append(el("p", {}, "Rate these before the permission level is worked out. Choose Unknown if you are not sure; that is an answer too:"),
+      list(res.unanswered));
+    out.append(el("h3", {}, "Status"), el("p", {}, el("span", { class: "badge incomplete" }, "◐ Ratings not answered")),
+      el("p", { class: "provisional" }, R.label));
+    const wait = el("button", { type: "button", class: "primary", disabled: "" }, "Answer the ratings to continue");
+    out.append(wait);
+    return;
+  }
   const a = res.authority;
   const L = R.authorityLevels[a.level];
   out.append(el("h3", {}, "Authority"));
@@ -2082,7 +2101,7 @@ function simulationPassed() {
 
 function buildAllowed() {
   const v = evaluateValidate(state.validate);
-  if (v.impl.id === "script" && !v.impl.tentative) return true;
+  if (v.ready && v.impl.id === "script") return true;
   return evaluateDesign().designComplete;
 }
 
@@ -2752,7 +2771,7 @@ function render() {
 // Stage states for the stepper: done, current, locked or needs recheck (shown by icon and text)
 function stageStates() {
   const v = evaluateValidate(state.validate);
-  const vReady = !!v.impl.id && !v.impl.tentative;
+  const vReady = v.ready;
   const isScript = vReady && v.impl.id === "script";
   const cur = state.ui.stage;
   const label = (key, text) => ({ key, text });
