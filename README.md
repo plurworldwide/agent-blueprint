@@ -1,6 +1,6 @@
 # Agent Blueprint
 
-**Live app:** _deploying — link added after the first production deploy_
+**Live app: https://agent-blueprint-weld.vercel.app**
 
 Agent Blueprint is a single-page web app that helps a team decide **what to build** for an AI task and **how much it may do on its own**, then walks them through building it in simulation, one checked step at a time, with Claude Code, Codex or Grok Build.
 
