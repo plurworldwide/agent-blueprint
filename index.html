@@ -125,6 +125,15 @@
   .f-warning { border-color: var(--warn) !important; }
   .f-note { border-color: var(--accent) !important; }
   .gate { border-top: 1px solid var(--line); margin-top: .75rem; padding-top: .75rem; }
+  .fgroup { font-size: .95rem; margin: .9rem 0 .2rem; }
+  .f-info { border-color: var(--accent) !important; }
+  .linklike { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; text-align: left; cursor: pointer; font: inherit; }
+  .sec-state { font-size: .8rem; }
+  .sec-state.todo { color: #8a5a00; }
+  .sec-state.ok { color: var(--done); }
+  .inline-missing { font-size: .82rem; color: #a12626; margin: .2rem 0 0; }
+  [aria-invalid="true"] { border-color: #c03030 !important; }
+  @media (prefers-color-scheme: dark) { .inline-missing { color: #ff9a9a; } .sec-state.todo { color: #f0c36a; } }
   @media (min-width: 900px) {
     #design-canvas { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.25rem; }
     .findings { position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); overflow: auto; }
@@ -562,6 +571,8 @@ const DESIGN_RULES = {
     });
     sp.failureModes.forEach((f, i) => { if (filledRows([f]).length) { need(f.failure.trim(), "spec.failureModes." + i + ".failure"); need(f.impact, "spec.failureModes." + i + ".impact"); } });
     sp.evals.forEach((e, i) => { if (filledRows([e]).length) { need(e.name.trim(), "spec.evals." + i + ".name"); need(e.type, "spec.evals." + i + ".type"); } });
+    if (!filledRows(sp.failureModes).length) miss.push("spec.failureModes");
+    if (!filledRows(sp.evals).length) miss.push("spec.evals");
     need(sp.launchCriteria.trim(), "spec.launchCriteria");
     return miss;
   }
@@ -584,7 +595,8 @@ function evaluateDesign() {
   const findings = [];
   for (const r of DESIGN_RULES.rules) {
     const hits = r.check(d).filter(Boolean);
-    for (const path of hits) findings.push({ id: r.id, type: r.type, message: r.message, hint: r.hint, path,
+    for (const path of hits) findings.push({ id: r.id, type: r.type, message: r.id === "B9" ? missingLabel(path) : r.message,
+      hint: r.id === "B9" ? "Required before the build plan opens." : r.hint, path,
       fixes: r.fixes || null, onlyWhenRequested: !!r.onlyWhenRequested });
   }
   const blockers = findings.filter(f => f.type === "blocker");
@@ -1681,29 +1693,119 @@ function renderDesign() {
 
 const FINDING_ICON = { blocker: "⛔", warning: "⚠", note: "ℹ" };
 let findingsExpanded = false;
+/* Plain-language names for required fields, and which Design section each belongs to */
+const DESIGN_SECTIONS = { goal: "Goal", tools: "Tools", auth: "Authority", cp: "Checkpoints", fm: "Failure modes", ev: "Evals" };
+function sectionOf(path) {
+  if (/^spec\.goal/.test(path)) return "goal";
+  if (/^spec\.tools/.test(path)) return "tools";
+  if (/^spec\.authority/.test(path)) return "auth";
+  if (/^spec\.checkpoints/.test(path)) return "cp";
+  if (/^spec\.failureModes/.test(path)) return "fm";
+  if (/^spec\.(evals|launchCriteria)/.test(path)) return "ev";
+  return null;
+}
+function missingLabel(path) {
+  const sp = state.spec;
+  const fixed = {
+    "spec.goal.name": "Add a project name", "spec.goal.purpose": "Add the purpose", "spec.goal.primaryUser": "Add the primary user",
+    "spec.goal.metric.name": "Add a success metric", "spec.authority.level": "Choose an authority level",
+    "spec.tools": "Add at least one tool", "spec.authority.stop.owner": "Name who can stop it", "spec.launchCriteria": "Add launch criteria",
+    "spec.failureModes": "Describe at least one thing that could go wrong", "spec.evals": "Add at least one eval"
+  };
+  if (fixed[path]) return fixed[path];
+  const m = path.match(/^spec\.(tools|checkpoints|failureModes|evals)\.(\d+)\.(\w+)/);
+  if (!m) return "Fill in " + path;
+  const [, kind, idx, field] = m, i = Number(idx), row = sp[kind][i] || {};
+  const who = {
+    tools: "Tool " + (row.name && row.name.trim() ? "“" + row.name.trim() + "”" : i + 1),
+    checkpoints: "Checkpoint " + (i + 1), failureModes: "Failure mode " + (i + 1), evals: "Eval " + (row.name && row.name.trim() ? "“" + row.name.trim() + "”" : i + 1)
+  }[kind];
+  const what = {
+    tools: { name: "describe what it does", impact: "choose its impact", execution: "choose Executes or Suggest only", approval: "choose who approves it" },
+    checkpoints: { covers: "choose the tool or condition it covers", approverRole: "name the approver", onTimeout: "choose what happens if nobody responds" },
+    failureModes: { failure: "describe the failure", impact: "rate its impact" },
+    evals: { name: "add a name", type: "choose its type" }
+  }[kind][field] || "fill in " + field;
+  return who + ": " + what;
+}
+
+// Section completeness for the section list: how many required fields each section still needs
+function sectionGaps(missing) {
+  const gaps = Object.fromEntries(Object.keys(DESIGN_SECTIONS).map(k => [k, 0]));
+  for (const pth of missing) { const k = sectionOf(pth); if (k) gaps[k]++; }
+  return gaps;
+}
+function updateDesignNav(missing) {
+  const gaps = sectionGaps(missing);
+  document.querySelectorAll(".design-nav button[data-sec]").forEach(b => {
+    const k = b.dataset.sec;
+    let tag = b.querySelector(".sec-state");
+    if (!tag) { tag = el("span", { class: "sec-state" }); b.append(tag); }
+    tag.textContent = gaps[k] ? " · " + gaps[k] + " to add" : " ✓";
+    tag.className = "sec-state " + (gaps[k] ? "todo" : "ok");
+    b.setAttribute("aria-label", DESIGN_SECTIONS[k] + (gaps[k] ? ", " + gaps[k] + " required " + (gaps[k] === 1 ? "field" : "fields") + " to add" : ", complete"));
+  });
+}
+// Inline messages next to each missing field, shown once the user has asked to check the design
+function markMissingInline(missing, show) {
+  document.querySelectorAll(".inline-missing").forEach(n => n.remove());
+  document.querySelectorAll("[data-path][aria-invalid]").forEach(n => { n.removeAttribute("aria-invalid"); n.removeAttribute("aria-describedby"); });
+  if (!show) return;
+  missing.forEach((pth, i) => {
+    const f = document.querySelector('#design-canvas [data-path="' + pth + '"]');
+    if (!f) return;
+    const id = "miss-" + i;
+    f.setAttribute("aria-invalid", "true"); f.setAttribute("aria-describedby", id);
+    (f.closest(".dfield") || f.parentElement).append(el("p", { class: "inline-missing", id }, missingLabel(pth)));
+  });
+}
+
 function renderFindingsPanel() {
   const panel = document.getElementById("findings-panel");
   if (!panel) return;
   const ev = evaluateDesign();
-  const shown = visibleFindings(ev, !!state.ui.simRequested);
+  const requested = !!state.ui.simRequested;
+  const risks = ev.findings.filter(f => f.id !== "B9");
+  const missing = ev.missing;
   panel.textContent = "";
   panel.classList.toggle("expanded", findingsExpanded);
   const head = el("div", { class: "findings-head" }, el("h2", {}, "Findings"));
   const counts = el("p", { class: "counts" });
+  counts.append(el("span", { class: "count c-info" }, "✎ Information needed: " + missing.length));
   for (const [type, label] of [["blocker", "Blockers"], ["warning", "Warnings"], ["note", "Notes"]]) {
-    counts.append(el("span", { class: "count c-" + type }, FINDING_ICON[type] + " " + label + ": " + shown.filter(f => f.type === type).length));
+    counts.append(el("span", { class: "count c-" + type }, FINDING_ICON[type] + " " + label + ": " + risks.filter(f => f.type === type).length));
   }
   head.append(counts, el("button", { type: "button", class: "findings-toggle", "data-findings-toggle": "1", "aria-expanded": String(findingsExpanded) },
     findingsExpanded ? "Hide findings" : "Show findings"));
   panel.append(head);
+
+  // 1. Information needed: always shown, grouped by section, each naming its field
+  panel.append(el("h3", { class: "fgroup" }, "Information needed"));
+  if (!missing.length) panel.append(el("p", { class: "muted" }, "✓ Every required field is filled."));
+  else {
+    const gaps = sectionGaps(missing);
+    panel.append(el("p", { class: "muted" }, "Incomplete sections: " +
+      Object.entries(gaps).filter(([, n]) => n).map(([k, n]) => DESIGN_SECTIONS[k] + " (" + n + ")").join(", ") + "."));
+    const ul = el("ul", { class: "flist" });
+    for (const pth of missing) {
+      const label = missingLabel(pth);
+      ul.append(el("li", { class: "f-info" }, el("button", { type: "button", class: "linklike", "data-jump": pth,
+        "aria-label": label + " (go to the " + DESIGN_SECTIONS[sectionOf(pth)] + " section)" }, label)));
+    }
+    panel.append(ul);
+  }
+
+  // 2. Design risks: blockers, warnings and notes about what the design allows
+  panel.append(el("h3", { class: "fgroup" }, "Design risks"));
   for (const type of ["blocker", "warning", "note"]) {
-    const items = shown.filter(f => f.type === type);
+    const items = risks.filter(f => f.type === type);
     if (!items.length) continue;
     const ul = el("ul", { class: "flist" });
     for (const f of items) {
       const li = el("li", { class: "f-" + type });
+      const sec = sectionOf(f.path);
       li.append(el("strong", {}, FINDING_ICON[type] + " " + f.id + " · " + f.message), el("br"), el("span", { class: "muted" }, f.hint), el("br"));
-      li.append(el("button", { type: "button", "data-jump": f.path }, "Go to field"));
+      li.append(el("button", { type: "button", "data-jump": f.path }, f.path === "validate" ? "Go to Validate" : "Go to " + (DESIGN_SECTIONS[sec] || "field")));
       if (f.fixes) {
         li.append(el("button", { type: "button", "data-fix": "lower" }, "Lower to level " + ev.ceiling),
           el("button", { type: "button", "data-fix": "validate" }, "Rescore in Validate"));
@@ -1712,7 +1814,7 @@ function renderFindingsPanel() {
     }
     panel.append(ul);
   }
-  if (!shown.length) panel.append(el("p", {}, "No open findings."));
+  if (!risks.length) panel.append(el("p", { class: "muted" }, "No design risks found."));
   panel.append(el("p", { class: "provisional" }, DESIGN_RULES.disclaimer));
 
   const gate = el("div", { class: "gate" });
@@ -1722,6 +1824,9 @@ function renderFindingsPanel() {
     ev.designComplete ? "Ready for simulation: go to Build" : "Request simulation");
   gate.append(go);
   panel.append(gate);
+
+  updateDesignNav(missing);
+  markMissingInline(missing, requested);
 }
 
 function setDesignTab(id, scroll) {
