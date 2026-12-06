@@ -233,6 +233,7 @@
   .complete-row { border-top: 1px solid var(--line); margin: var(--s3) 0 var(--s2); padding-top: var(--s2); display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); align-items: center; }
   .complete-row p { margin: 0; flex: 1 1 16rem; }
   .history { color: var(--muted); }
+  ol.preview-steps { columns: 2 16rem; padding-left: 1.4rem; color: var(--muted); }
   .example-cards { display: grid; gap: var(--s2); }
   .example-card { border: 1px solid var(--line); border-radius: 8px; padding: var(--s2); }
   .example-card h2 { font-size: 1.125rem; }
@@ -2125,6 +2126,9 @@ function renderFindingsPanel() {
     gate.append(el("button", { type: "button", class: "primary", "data-open-plan": "1" }, "Open build plan"));
   } else {
     gate.append(el("button", { type: "button", class: "primary", "data-check-design": "1" }, "Check design"));
+    if (exploreMode && currentExample === EXAMPLE.id) {
+      gate.append(el("button", { type: "button", "data-fix-example": "1" }, "Fix the mistakes for me"));
+    }
     if (requested) {
       const parts = [];
       if (missing.length) parts.push(missing.length + " " + (missing.length === 1 ? "field" : "fields") + " to fill");
@@ -2133,7 +2137,7 @@ function renderFindingsPanel() {
     }
   }
   gate.append(el("p", { class: "muted gate-note" },
-    "The build plan gives you one prompt at a time to run in your own coding tool, with practice versions of your tools. Nothing runs in this app."));
+    "Next: the build plan. It gives you short instructions to copy into Claude Code, which then builds your agent for you."));
   panel.append(gate);
   updateDesignNav(missing);
   markMissingInline(missing, requested);
@@ -2230,6 +2234,15 @@ function onDesignClick(e) {
     markChanged(); flushReview(true, "the permission level"); renderDesign(); return;
   }
   if (b.dataset.fix === "validate") { setStage("validate"); return; }
+  if (b.dataset.fixExample) {
+    for (const k of Object.keys(state)) delete state[k];
+    Object.assign(state, exampleProject(true, "claude-code"));
+    state.ui.stage = "design"; state.ui.designTab = "tools";
+    markChanged(); renderDesign(); updateStepper();
+    toast("Mistakes fixed. Now click “Open build plan”.");
+    focusEl(document.querySelector("[data-open-plan]"));
+    return;
+  }
   if (b.dataset.openPlan) { state.ui.simRequested = true; markChanged(false); setStage("build"); return; }
   if (b.dataset.checkDesign) {
     state.ui.simRequested = true;
@@ -2564,9 +2577,20 @@ function renderBuild() {
   if (!box) return;
   if (!buildAllowed()) {
     box.textContent = "";
-    const back = el("button", { type: "button", class: "primary" }, "Go to Define behavior");
+    const back = el("button", { type: "button", class: "primary" }, "Finish Define behavior");
     back.onclick = () => setStage("design");
-    box.append(el("p", {}, iconText("lock", "The build plan opens when the design is complete: every required field filled and no blocking risk.")),
+    const preview = computeSteps(buildContext());
+    box.append(
+      el("div", { class: "note info" }, ico("lock"), el("span", {}, "This is a preview. Your instructions unlock when the “To do” box on the Define page says “Design complete”.")),
+      el("h2", {}, "How you will create your agent"),
+      el("ol", { class: "howto" },
+        el("li", {}, "Install Claude Code and make a new, empty folder for your project."),
+        el("li", {}, "Here you get one short instruction (a “prompt”) per step. Click “Copy prompt”."),
+        el("li", {}, "Paste it into Claude Code and press Enter. Claude builds that part for you."),
+        el("li", {}, "Check that it works, tick the boxes here, and go to the next step."),
+        el("li", {}, "After the last step you have a working practice version of your agent. Nothing real happens: no money, no emails.")),
+      el("h3", {}, "The " + preview.length + " steps you will get"),
+      el("ol", { class: "preview-steps" }, ...preview.map(st => el("li", {}, st.title + (st.optional ? " (optional)" : "")))),
       el("div", { class: "actions" }, back));
     if (state.buildTool) updateStepper();
     return;
@@ -3428,7 +3452,8 @@ function stageStates() {
   if (!vReady) out.design = { key: "locked", text: "Unlocks after Assess", why: "Answer the Assess questions to unlock this stage" };
   else if (isScript) out.design = { key: "na", text: "Not needed", why: "A script does not need this stage" };
   else out.design = cur === "design" ? label("current", "Current") : evaluateDesign().designComplete ? label("done", "Done") : label("todo", "To do");
-  if (!buildAllowed()) out.build = { key: "locked", text: "Unlocks after Define", why: "Complete the design to unlock the build plan" };
+  if (!vReady) out.build = { key: "locked", text: "Unlocks after Assess", why: "Answer the Assess questions first" };
+  else if (!buildAllowed()) out.build = { key: "todo", text: "Preview", why: "See what you will get; it unlocks when the design is complete" };
   else if (Object.values(state.build.steps).some(r => r.status === "needs-recheck")) out.build = label("recheck", "Needs recheck");
   else if (cur === "build") out.build = label("current", "Current");
   else out.build = simulationPassed() ? label("done", "Done") : label("todo", "To do");
