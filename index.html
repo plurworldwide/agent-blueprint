@@ -233,6 +233,14 @@
   .complete-row { border-top: 1px solid var(--line); margin: var(--s3) 0 var(--s2); padding-top: var(--s2); display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); align-items: center; }
   .complete-row p { margin: 0; flex: 1 1 16rem; }
   .history { color: var(--muted); }
+  .explore-banner { flex-direction: column; align-items: stretch; }
+  .usecase h2 { font-size: 1.125rem; margin: 0 0 var(--s1); }
+  .usecase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--s2); }
+  .usecase-grid h3 { font-size: .9375rem; margin: 0 0 .25rem; }
+  .usecase-grid p, .usecase-grid ol { margin: 0; font-size: .9375rem; }
+  .usecase-grid ol { padding-left: 1.2rem; }
+  .usecase-foot { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); align-items: center; margin: var(--s1) 0 0; font-size: .875rem; }
+  .guide-usecase { border: 1px solid var(--line); border-radius: 8px; padding: var(--s2); background: var(--sunk); }
   .guide h2 { margin-top: var(--s4); }
   .guide-example { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: .7rem 1rem; border-radius: 0 var(--r) var(--r) 0; }
   .guide td, .guide th { font-size: .9375rem; }
@@ -344,9 +352,11 @@
     </div>
   </details>
 </header>
-<div id="explore-banner" class="explore-banner" role="status" hidden>
-  <span>You're trying the lost-parcel example. Changes stay in this copy.</span>
-  <button type="button" id="leave-explore">Back to my project</button>
+<div id="explore-banner" class="explore-banner" role="region" aria-label="About this example" hidden>
+  <div class="usecase" id="usecase"></div>
+  <p class="usecase-foot"><span>This is an example. Your changes here are not saved.</span>
+    <button type="button" id="usecase-toggle" class="link">Hide the story</button>
+    <button type="button" id="leave-explore">Back to my project</button></p>
 </div>
 <div id="dev-check" class="dev-check" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -456,8 +466,12 @@
       <li>About an hour. You can stop and come back: the app saves your answers on this device.</li>
     </ul>
 
-    <h2>The example we will build</h2>
-    <p class="guide-example">“An assistant that reads customer emails about online orders, looks up the order and the parcel, and then writes a reply, suggests a refund for a person to approve, or passes the email to a person.”</p>
+    <h2>The example: answering customer emails about orders</h2>
+    <div class="usecase-grid guide-usecase">
+      <div><h3>The job today</h3><p>An online shop gets hundreds of emails a day asking “where is my order?” or “my parcel never came”. A support person reads each one, looks up the order, checks the delivery, and writes back. Sometimes they also pay a refund.</p></div>
+      <div><h3>How the AI helps</h3><p>The AI reads each email, looks up the order and the delivery, and prepares the answer: a reply to send, a refund to approve, or a note passing the email to a person. People still approve every refund and send every reply.</p></div>
+      <div><h3>What you'll do</h3><ol><li>Answer simple questions about this job.</li><li>Fill in what the AI may and may not do.</li><li>Copy the instructions you get into Claude Code, one by one.</li></ol></div>
+    </div>
 
     <h2>Step 1 · Start</h2>
     <ol>
@@ -2810,6 +2824,21 @@ function onBuildChange(e) {
 
 const EXAMPLE = {
   id: "lost-parcel-refunds",
+  // Plain-language story shown at the top of the example
+  useCase: {
+    title: "Refunds for lost parcels",
+    business: "A customer writes in because their parcel never arrived. Today a support person looks up the order, " +
+      "asks the delivery company what happened, pays the money back if the parcel is really lost, and writes a reply. " +
+      "It takes about 8 minutes each time, many times a day.",
+    ai: "The AI does the checking and the paperwork: it finds the order, asks the delivery company, and prepares the " +
+      "refund and the reply. A person only has to click “approve” before any money is paid.",
+    steps: [
+      "Read the answers below: they describe this job. You can change any of them.",
+      "Click “Next” at the bottom of each page to move on.",
+      "On the last page you get short instructions. Copy each one into Claude Code, and Claude builds it for you.",
+      "Nothing real happens: no money moves and no emails are sent."
+    ]
+  },
   // The flawed design, as a visitor first sees it. Merged over createProject().
   project: {
     buildTool: { id: "claude-code", profileVersion: TOOL_PROFILES.version },
@@ -3042,8 +3071,18 @@ function leaveExplore() {
   afterProjectSwap();
   toast("Back to your project.");
 }
+function renderUseCase() {
+  const u = EXAMPLE.useCase, box = $("usecase");
+  box.textContent = "";
+  box.append(el("h2", {}, "Example: " + u.title),
+    el("div", { class: "usecase-grid" },
+      el("div", {}, el("h3", {}, "The job today"), el("p", {}, u.business)),
+      el("div", {}, el("h3", {}, "How the AI helps"), el("p", {}, u.ai)),
+      el("div", {}, el("h3", {}, "What to do"), el("ol", {}, ...u.steps.map(t => el("li", {}, t))))));
+}
 function afterProjectSwap() {
   $("explore-banner").hidden = !exploreMode;
+  if (exploreMode) { renderUseCase(); $("usecase").hidden = false; $("usecase-toggle").textContent = "Hide the story"; }
   pendingToolId = null;
   renderToolOptions(); buildValidateInputs(); renderValidate(); render();
   showSaveStatus();
@@ -3413,6 +3452,10 @@ document.addEventListener("keydown", e => {
 document.addEventListener("click", e => { if (menu.open && !menu.contains(e.target)) closeMenu(); });
 
 $("leave-explore").addEventListener("click", leaveExplore);
+$("usecase-toggle").addEventListener("click", () => {
+  const u = $("usecase"); u.hidden = !u.hidden;
+  $("usecase-toggle").textContent = u.hidden ? "Show the story" : "Hide the story";
+});
 $("tour-explore").addEventListener("click", enterExplore);
 $("tour-close").addEventListener("click", () => { tour.open = false; render(); focusStageHeading(); });
 $("tour-prev").addEventListener("click", () => { tour.index--; renderOverview(); });
