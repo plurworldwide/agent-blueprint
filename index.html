@@ -256,7 +256,7 @@ const Q = [
       ["approve", "Asks before anything important", "It does the safe parts alone and waits for your OK on risky ones."],
       ["alone", "Works alone within limits", "It acts by itself; you can switch it off at any time."]],
     defaultFor: a => (a.actions || []).some(x => RISKY(x.kind)) ? "approve" : "alone" },
-  { id: "limits", section: "How free is it", kind: "lines", title: "What limits should it never cross?", help: "Numbers work best: steps, money, messages, time." },
+  { id: "limits", section: "How free is it", kind: "lines", title: "What limits should it never cross?", help: "One per line. Numbers work best: steps, money, messages, time." },
   { id: "never", section: "How free is it", kind: "lines", title: "What must it never do?", help: "One per line." },
 
   { id: "risks", section: "What could go wrong", kind: "multi", title: "What could go wrong?", help: "We ticked the usual risks for this kind of AI agent. Each one gets a safeguard in the spec.",
