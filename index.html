@@ -138,7 +138,7 @@ const ACTION_KINDS = {
   read: "Only looks things up",
   write: "Changes something that can be undone",
   irreversible: "Can't be undone",
-  send: "Sends a message on my behalf",
+  send: "Sends a message to a customer or someone outside, in my name",
   spend: "Spends or moves money"
 };
 const RISKY = k => ["irreversible", "send", "spend"].includes(k);
@@ -212,7 +212,7 @@ const Q = [
   { id: "job", section: "The job", kind: "long", title: "What should it do?", help: "Describe the job in 2–3 sentences, as you would to a new colleague." },
   { id: "users", section: "The job", kind: "text", title: "Who is it for?", help: "The people who use the results." },
   { id: "today", section: "The job", kind: "long", title: "How is this done today, and what's hard about it?", help: "This tells the builder what to improve." },
-  { id: "success", section: "The job", kind: "long", title: "How will you know it's doing a good job?", help: "Use a number if you can." },
+  { id: "success", section: "The job", kind: "long", title: "How will you know it's doing a good job?", help: "Use a number if you can, for example \u201cat least 9 out of 10 answers are right\u201d." },
 
   { id: "trigger", section: "How it runs", kind: "choice", title: "What starts it?", help: "How each run begins.",
     options: [["ask", "When I ask", "You start it yourself, for example by typing a request."],
@@ -221,10 +221,10 @@ const Q = [
       ["queue", "It works through a list", "It picks up cases from a queue, one after another."],
       ["chat", "People chat with it", "It answers whenever someone writes to it."]],
     defaultFor: a => ({ research: "schedule", watcher: "schedule", service: "event", backoffice: "queue", assistant: "ask", chat: "chat", analyst: "schedule", team: "ask" })[a.type] },
-  { id: "mode", section: "How it runs", kind: "choice", title: "How does its work build up over time?", help: "This decides what it does first.",
-    options: [["react", "It handles each new case or request on its own", "Like answering emails or checking invoices."],
-      ["build", "It builds one complete result first, then keeps it up to date", "Like a handbook, a knowledge base or a full report."],
-      ["watch", "It watches for changes and reports them", "Like price alerts or news about a competitor."]],
+  { id: "mode", section: "How it runs", kind: "choice", title: "What does each run do?", help: "This decides what it builds first.",
+    options: [["react", "Handles one new case or request", "Like answering an email or checking an invoice."],
+      ["build", "Builds one complete result, then keeps it up to date", "Like a handbook, a knowledge base or a full report."],
+      ["watch", "Checks for changes and reports them", "Like price alerts or news about a competitor."]],
     defaultFor: a => ({ research: "build", watcher: "watch", analyst: "build" })[a.type] || "react" },
   { id: "schedule", section: "How it runs", kind: "text", title: "When should it run?", help: "Days and times.", when: a => a.trigger === "schedule", example: "Every weekday at 8:00." },
   { id: "event", section: "How it runs", kind: "text", title: "What should start it?", help: "The thing that happens.", when: a => a.trigger === "event",
@@ -247,13 +247,13 @@ const Q = [
   { id: "output", section: "What it delivers", kind: "long", title: "What does it produce?", help: "The thing you get at the end." },
   { id: "format", section: "What it delivers", kind: "long", title: "What should each result look like?", help: "A short template or the parts it must always include." },
   { id: "depth", section: "What it delivers", kind: "long", title: "How detailed should each result be?", help: "Length, depth and tone. Say if you want short notes or full explanations." },
-  { id: "perfect", section: "What it delivers", kind: "long", title: "Write or paste one example of a perfect result.", help: "The builder aims for this and tests against it. It's the most useful answer you can give." },
+  { id: "perfect", section: "What it delivers", kind: "long", title: "Write or paste one example of a perfect result.", help: "Make it up: write what you would love to get. It doesn't have to be real. The builder aims for it and tests against it, so it's the most useful answer you can give." },
   { id: "destination", section: "What it delivers", kind: "choice", title: "Where should results go?", help: "Where you'll find them.",
     options: [["file", "A file in my project folder", ""], ["email", "An email to me", ""], ["chat", "A chat message (for example Slack or Teams)", ""],
       ["system", "Into another system", "Like a helpdesk, CRM or database."], ["reply", "Straight back to the person who asked", ""]] },
-  { id: "notify", section: "What it delivers", kind: "choice", title: "Should it tell you when it has run?", help: "So you know it's working.",
+  { id: "notify", section: "What it delivers", kind: "choice", title: "Should it tell you when it has run?", help: "So you know it's working while you're not watching.",
     options: [["always", "Yes, after every run", ""], ["changes", "Yes, but say “nothing new” when nothing changed", "Recommended for scheduled agents."],
-      ["no", "No", ""]], when: a => a.trigger !== "chat" },
+      ["no", "No", ""]], when: a => ["schedule", "event", "queue"].includes(a.trigger) },
 
   { id: "actions", section: "What it can do", kind: "actions", title: "What can it do?", help: "Describe each action in a few plain words, like \u201cCheck where the parcel is\u201d. Then pick what kind it is." },
   { id: "approvals", section: "What it can do", kind: "multi", title: "Which actions need your OK first?", help: "We ticked the risky ones. Untick only if you're sure.",
@@ -267,19 +267,19 @@ const Q = [
       ["approve", "Asks before anything important", "It does the safe parts alone and waits for your OK on risky ones."],
       ["alone", "Works alone within limits", "It acts by itself; you can switch it off at any time."]],
     defaultFor: a => (a.actions || []).some(x => RISKY(x.kind)) ? "approve" : "alone" },
-  { id: "limits", section: "How free is it", kind: "lines", title: "What limits should it never cross?", help: "One per line. Numbers work best: steps, money, messages, time." },
-  { id: "never", section: "How free is it", kind: "lines", title: "What must it never do?", help: "One per line." },
+  { id: "limits", section: "How free is it", kind: "lines", title: "What limits should it never cross?", help: "One per line. Numbers work best, for example \u201cat most 50 emails a day\u201d or \u201cat most 10 EUR a month\u201d." },
+  { id: "never", section: "How free is it", kind: "lines", title: "What must it never do?", help: "One per line, for example \u201cnever delete anything\u201d." },
 
   { id: "risks", section: "What could go wrong", kind: "multi", title: "What could go wrong?", help: "We ticked the usual risks for this kind of AI agent. Each one gets a safeguard in the spec.",
     optionsFor: () => Object.entries(RISKS).map(([v, [l]]) => [v, l, ""]), defaultFor: a => TYPE_RISKS[a.type] || [] },
   { id: "risksOther", section: "What could go wrong", kind: "long", title: "Anything else that worries you?", help: "", optional: true },
-  { id: "tests", section: "What could go wrong", kind: "long", title: "How should it be tested before you rely on it?", help: "What would convince you it works?" },
+  { id: "tests", section: "What could go wrong", kind: "long", title: "How should it be tested before you rely on it?", help: "What would convince you it works? For example: 10 practice cases where you already know the right answer." },
 
   { id: "tool", section: "Building it", kind: "choice", title: "Which coding tool will build it?", help: "You'll get instructions for this tool at the end.",
     options: [["claude-code", "Claude Code", "Anthropic's coding tool"], ["codex", "Codex", "OpenAI's coding tool"], ["grok-build", "Grok Build", "xAI's coding tool"]] },
   { id: "build", section: "Building it", kind: "choice", title: "How should it be built?", help: "We recommend one based on your answers.",
-    options: [["light", "Light: a skill plus a schedule in your coding tool", "Little code. Best for personal research, watchers and reports."],
-      ["app", "Full app: a program built with an agent SDK", "More work. Best for customer-facing, high-volume or money-moving agents."]],
+    options: [["light", "Light: set up inside your coding tool", "Little code; runs when you ask or on a schedule. Best for personal research, watchers and reports."],
+      ["app", "Full app: a stand-alone program", "More work. Best for customer-facing, high-volume or money-moving agents."]],
     defaultFor: a => ["research", "watcher", "analyst", "assistant"].includes(a.type) ? "light" : "app" }
 ];
 const SECONDS_PER_Q = 40;
@@ -470,6 +470,7 @@ const md = s => String(s || "").trim() || "_Not answered yet; ask me._";
 const bullets = arr => arr.length ? arr.map(x => "- " + x).join("\n") : "- _None given; ask me._";
 function choiceLabel(id, a) { const q = Q.find(x => x.id === id); const o = q && q.options && q.options.find(x => x[0] === a[id]); return o ? o[1] : "_Not answered_"; }
 
+const auto = a => ["schedule", "event", "queue"].includes(a.trigger);
 function buildSpec(a) {
   const t = TOOLS[a.tool] || TOOLS["claude-code"];
   const acts = (a.actions || []).filter(x => x.name);
@@ -503,7 +504,7 @@ function buildSpec(a) {
   if (risks.length) phases.push(["Failure drills", "For each risk in section 7, create a practice case that triggers it and show the safeguard working.", "Each risk has a drill, and each drill passes."]);
   if (a.trigger === "schedule" || a.trigger === "event" || a.trigger === "queue") phases.push(["Start automatically", light ? `Set up ${t.schedule} so it starts as described in section 2.` : "Set up the trigger described in section 2.",
     "It starts by itself once, on practice data, and reports the run."]);
-  if (a.notify && a.notify !== "no") phases.push(["Reporting", "Send the run report described in section 4 to the destination chosen.", "After a run I receive the report, including “nothing new” when that's true."]);
+  if (auto(a) && a.notify && a.notify !== "no") phases.push(["Reporting", "Send the run report described in section 4 to the destination chosen.", "After a run I receive the report, including “nothing new” when that's true."]);
   phases.push(["Tests", "Run the tests in section 8 and report each one as passed or failed.", "Every test in section 8 is reported with its result."]);
   phases.push(["Go live carefully", "Write a short go-live plan: which real accounts or sources to connect, read-only first, and a trial period where I check every result. Do not connect anything real until I say so.",
     "GO-LIVE.md exists and nothing real was connected without my OK."]);
@@ -522,7 +523,7 @@ function buildSpec(a) {
   L.push(`**Personal or confidential information:** ${({ no: "None.", yes: "Yes.", unsure: "Not sure: treat it as yes." })[a.personal] || "_ask me_"}` + (a.personal !== "no" ? ` Protection: ${md(a.privacy)}` : ""), "");
   L.push("## 4. What it delivers", `**Output:** ${md(a.output)}`, "", `**Format of every result:** ${md(a.format)}`, "",
     `**How detailed:** ${md(a.depth)}`, "", "**Example of a perfect result** (aim for this; every result is checked against it):", "", "```", md(a.perfect), "```", "",
-    `**Where results go:** ${choiceLabel("destination", a)}`, "", a.trigger !== "chat" ? `**Reporting:** ${choiceLabel("notify", a)}` : "", "");
+    `**Where results go:** ${choiceLabel("destination", a)}`, "", auto(a) ? `**Reporting:** ${choiceLabel("notify", a)}` : "", "");
   L.push("## 5. What it can do", "| Action | Kind | Needs a person's OK |", "| --- | --- | --- |",
     ...(acts.length ? acts.map(x => `| ${x.name} | ${ACTION_KINDS[x.kind]} | ${approvals.has(x.name) || (a.freedom === "suggest" && x.kind !== "read") ? "Yes" : "No"} |`) : ["| _none given_ | | |"]), "",
     "It can do nothing else. The builder turns each action into a tool, chooses short technical names, and gives it no other access.", "");
@@ -532,7 +533,7 @@ function buildSpec(a) {
   if (!risks.length && !a.risksOther) L.push("- _No risks listed; propose the main ones in the plan._");
   L.push("");
   L.push("## 8. Tests and acceptance", `**My tests:** ${md(a.tests)}`, "", "**Also required:**",
-    "- Every action is tested with practice data before anything real is connected.",
+    "- Every action is tested with practice data before anything real is connected. Practice data must look like the real inputs (for websites, saved copies of real pages; for documents, realistic and varied examples), so the agent still works when it's connected for real.",
     ...acts.filter(x => approvals.has(x.name)).map(x => `- Trying to \u201c${x.name.toLowerCase()}\u201d stops and waits for my OK; saying no means nothing happens, and it's logged.`),
     ...lines(a.limits).map(l => `- Going past this limit is blocked: ${l}`),
     ...risks.map(r => `- A practice case for "${RISKS[r][0].toLowerCase()}" shows the safeguard working.`),
@@ -541,8 +542,10 @@ function buildSpec(a) {
     "- A real result is compared side by side with the example of a perfect result in section 4: same structure, same depth, same tone. If it falls short, fix it before continuing.",
     ...(a.mode === "build" ? ["- Coverage check: every part listed in section 4 has full content, not just a title."] : []), "");
   L.push("## 9. How to build it", light
-    ? `**Light build:** ${t.skill}, started by ${a.trigger === "schedule" ? t.schedule : "the trigger in section 2"}. Keep code to the minimum needed for the rules in sections 5–6.`
-    : `**Full app:** a small program using ${t.engine}. Actions are tools; approvals and limits are enforced in code (permission settings and checks before each action).`, "");
+    ? `**Light build:** ${t.skill}, started by ${a.trigger === "schedule" ? t.schedule : "the trigger in section 2"}. It uses ${t.name}'s own sign-in, so no API key is needed. Keep code to the minimum needed for the rules in sections 5–6.`
+    : `**Full app:** a small program using ${t.engine}. Actions are tools; approvals and limits are enforced in code (permission settings and checks before each action). It needs an API key from the model provider, which is paid per use: tell me how to get one and how to set it in my terminal, never in a file. The build is not finished until the tests in section 8 have run with the real model.`, "",
+    "**Where the AI is used:** use the AI model for the parts that need judgement, such as reading messy or varied text, deciding and writing. Use plain code only for fixed rules, like comparing numbers or enforcing limits. Say in the plan which part is which. A fixed script that only works on the practice data is not acceptable.", "",
+    "**How I will use it:** when it's finished, using the agent must take one simple step: one command, or one sentence I type in my coding tool. Put that step at the top of README.md, in plain words.", "");
   L.push("## 10. Build phases (one at a time)", "Do these in order. After each phase, run its check, fix anything that fails, then tell me in plain words how I can check it myself. Wait for me to say “next”.", "");
   phases.forEach(([title, todo, check], i) => L.push(`### Phase ${i + 1}: ${title}`, todo, "", `**Done when:** ${check}`, ""));
   L.push("## Rules for the builder",
@@ -552,7 +555,7 @@ function buildSpec(a) {
     "- Show me a real result early, so I can compare it with what I expect.",
     "- Don't add limits on length or quantity that I didn't ask for.",
     "- Keep it as simple as the job allows.",
-    "- If my coding tool only applies this project's permission settings after I trust the folder, tell me how to do that. Don't change security settings for me.");
+    "- You may create this project's own settings, skills and scheduled tasks when a phase needs them. Never change my global settings, and don't mark the folder as trusted for me: tell me how to do it if it's needed.");
   return L.join("\n");
 }
 function buildTime(a) {
@@ -619,6 +622,7 @@ function renderResult(m) {
       el("li", {}, el("b", {}, "Make a new, empty folder "), "on your computer for this project. Give it a short name, like ", el("code", {}, (a.name || "my-agent").toLowerCase().replace(/[^a-z0-9]+/g, "-")), "."),
       el("li", {}, el("b", {}, "Save your specification into that folder. "), el("button", { type: "button", class: "primary", on: { click: () => download("SPEC.md", spec) } }, "Download SPEC.md"),
         el("p", { class: "muted small" }, "If your browser saves it to Downloads, move it into the new folder.")),
+      a.build === "app" ? el("li", {}, el("b", {}, "Get an API key. "), "A full app talks to the AI model directly, which is paid per use (usually a few euros a month for small use). The coding tool will tell you where to get the key and how to set it. Never paste the key into a file or a chat.") : null,
       el("li", {}, el("b", {}, `Open ${t.name} in that folder. `), a.tool === "claude-code" ? "In the Claude desktop app, choose the folder; or open a terminal in the folder and type claude." : `Start ${t.name} with that folder as the project.`),
       el("li", {}, el("b", {}, "Copy this first message and paste it in. "), copyBtn("Copy the first message", () => kickoff(a)), el("pre", { class: "code" }, kickoff(a))),
       el("li", {}, el("b", {}, "Answer its questions. "), `${t.name} will ask about anything unclear. Short answers are fine.`),

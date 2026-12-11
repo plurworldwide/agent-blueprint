@@ -102,7 +102,11 @@ Rules for the builder close the spec.
 - Show a real result early.
 - Don't add length or quantity limits the user didn't ask for.
 - Keep it simple.
-- If the tool only applies project permissions in a trusted folder, tell the user how to trust it, and don't change security settings for them.
+- It may create the project's own settings, skills and scheduled tasks; never change global settings or mark the folder as trusted for the user.
+- Use the AI model for judgement (reading messy or varied input, deciding, writing) and plain code only for fixed rules; a script that only works on the practice data is not acceptable.
+- Practice data must look like the real inputs.
+- When finished, using the agent takes one simple step, written at the top of README.md.
+- A full app needs a paid API key: explain how to get and set it (never in a file), and run the section 8 tests with the real model before calling the build finished.
 
 ## Result page
 
@@ -142,6 +146,15 @@ Rules for the builder close the spec.
 - An agent that builds one complete result gets the First complete version phase and a coverage test.
 - The browser's Back and Forward buttons move between screens; a reload keeps the screen and the answers.
 - No horizontal scrolling at 375 px.
+
+## Blind builds (11 December 2026)
+
+Three agents were specified with friend-style answers and built by fresh Claude Code sessions (Haiku) that saw only SPEC.md and the first message: a competitor price watcher, a meeting-notes assistant and a yoga studio FAQ chat (full app). All three built in 6–9 minutes and matched their example results on practice data. Three problems came from the spec and are fixed:
+- The watcher used a fixed script instead of AI, so it would have broken on real pages. The spec now says where AI must be used and that practice data must look real.
+- The notes agent was hard to use: Python commands with run IDs. The spec now requires one simple step.
+- The chat agent was never tested with the real model, because no API key was mentioned. The spec and the result page now explain the key.
+
+A rebuild of the watcher and the notes agent with the fixed spec passed: the AI reads the pages, and each agent runs with one sentence in Claude Code.
 
 ## Verified end to end
 
