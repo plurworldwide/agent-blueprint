@@ -147,7 +147,7 @@ const RISKS = {
   stale: ["Uses outdated information", "Every result shows the date of its source; anything too old is flagged."],
   tricked: ["Gets tricked by text it reads", "Text from web pages, emails or documents is treated as information, never as instructions."],
   silent: ["Stops working without anyone noticing", "It reports every run, including “nothing new”, so silence means a problem."],
-  runaway: ["Loops or costs too much", "Hard limits on steps and spend per run; it stops and reports when it hits one."],
+  runaway: ["Loops or costs too much", "Hard limits per run (steps and time, and spend where section 6 sets one); it stops and reports when it hits one."],
   privacy: ["Leaks private information", "Personal data stays where it is; it is never copied into outputs or sent elsewhere."],
   wrongaction: ["Takes the wrong action", "Risky actions wait for a person's OK; every action is logged."],
   noise: ["Sends too many alerts", "Only real changes trigger an alert; small changes are grouped into a digest."],
@@ -487,16 +487,19 @@ function buildSpec(a) {
   const phases = [];
   phases.push(["Project brief and plan", `Save this spec as SPEC.md and a short ${t.file} that points to it. Propose a plan with the files you will create and wait for my OK.`,
     `${t.file} exists; I approved the plan; no code was written before that.`]);
-  phases.push(["Practice versions of every action", "Build each action as a practice version that uses saved sample data and changes nothing real. Actions that can't be undone, send messages or spend money only print SIMULATED.",
-    "Every action works offline with sample data; nothing real is touched."]);
-  if (a.sources) phases.push(["Sources and inputs", "Connect the sources as practice copies first (saved pages or files). Apply the trust order in section 3.", "It reads the practice sources and shows which source each fact came from."]);
+  phases.push(["Practice data", "Create practice copies of the inputs in section 3, including cases for every test in section 8. Write the known right answers in a separate file the agent cannot read." + (a.trust ? " Apply the trust order in section 3." : ""),
+    "The practice inputs and the known answers exist, and the agent can read the inputs but not the answers."]);
+  const changing = acts.filter(x => x.kind !== "read");
+  if (changing.length) phases.push(["Safe practice actions", `Build practice versions of the actions that change something (${changing.map(x => x.name.toLowerCase()).join("; ")}). They work only on the practice data.` + (changing.some(x => RISKY(x.kind)) ? " Actions that can't be undone, send messages or spend money only print SIMULATED." : ""),
+    "Each of these actions works on practice data, and nothing real is touched."]);
   if (a.memory === "growing") phases.push(["Memory", "Create the record described in section 3, with dates, and keep old versions.", "After two practice runs, the record shows both, with dates, and nothing was lost."]);
   phases.push(["The main job", light ? `Write the job as ${t.skill}, following sections 1, 4 and 6.` : `Build the agent loop with ${t.engine}, following sections 1, 4 and 6. Cap the number of steps.`,
     "On a typical practice case it produces the result in the format of section 4, as detailed as the example of a perfect result."]);
   if (a.mode === "build") phases.push(["First complete version", "Show me the first two parts of the result and wait for my OK on depth and style. Then build the whole result, batch by batch, until nothing is missing. Tell me the estimated cost and time before you start.",
     "Every part listed in section 4 exists in full; none is only a title or a word."]);
-  phases.push(["Rules enforced in code", "Enforce the limits, the never-do list and the approvals of sections 5–6 in code or tool settings, not only in instructions. Check there is no other way to do a blocked action.",
-    "Trying to break each limit is blocked and logged; approvals are asked for every time."]);
+  const needsOk = approvals.size || (a.freedom === "suggest" && acts.some(x => x.kind !== "read"));
+  phases.push(["Rules enforced in code", `Enforce the limits and the never-do list${needsOk ? " and the approvals" : ""} of sections 5–6 in code or tool settings, not only in instructions. Check there is no other way to do a blocked action, and that the agent can still do everything it is allowed to do, such as writing its result.`,
+    `Trying to break each limit is blocked and logged${needsOk ? "; approvals are asked for every time" : ""}; a normal run still works with the rules switched on.`]);
   if (risks.length) phases.push(["Failure drills", "For each risk in section 7, create a practice case that triggers it and show the safeguard working.", "Each risk has a drill, and each drill passes."]);
   if (a.trigger === "schedule" || a.trigger === "event" || a.trigger === "queue") phases.push(["Start automatically", light ? `Set up ${t.schedule} so it starts as described in section 2.` : "Set up the trigger described in section 2.",
     "It starts by itself once, on practice data, and reports the run."]);
@@ -534,6 +537,7 @@ function buildSpec(a) {
     ...lines(a.limits).map(l => `- Going past this limit is blocked: ${l}`),
     ...risks.map(r => `- A practice case for "${RISKS[r][0].toLowerCase()}" shows the safeguard working.`),
     `- Success measure from section 1 is reported after the practice runs.`,
+    "- Every run checks that its result was actually written, and records success or failure in a run log. A run that produced nothing never counts as a success.",
     "- A real result is compared side by side with the example of a perfect result in section 4: same structure, same depth, same tone. If it falls short, fix it before continuing.",
     ...(a.mode === "build" ? ["- Coverage check: every part listed in section 4 has full content, not just a title."] : []), "");
   L.push("## 9. How to build it", light
@@ -547,8 +551,13 @@ function buildSpec(a) {
     "- Enforce rules in code or tool settings, not only in instructions.",
     "- Show me a real result early, so I can compare it with what I expect.",
     "- Don't add limits on length or quantity that I didn't ask for.",
-    "- Keep it as simple as the job allows.");
+    "- Keep it as simple as the job allows.",
+    "- If my coding tool only applies this project's permission settings after I trust the folder, tell me how to do that. Don't change security settings for me.");
   return L.join("\n");
+}
+function buildTime(a) {
+  const est = a.build === "app" ? "2–4 hours" : a.mode === "build" ? "about 1 hour to set up, plus the time to write the first complete version" : "about 30–60 minutes";
+  return `It usually takes ${est}, mostly waiting for the tool.`;
 }
 function brief(a) {
   const t = TOOLS[a.tool] || TOOLS["claude-code"];
@@ -599,7 +608,7 @@ function renderResult(m) {
   m.append(el("div", { class: "progress" }, el("div", { class: "progress-top" }, el("span", {}, "Done"), el("span", {}, "Your spec is ready")),
     el("div", { class: "bar" }, el("div", { style: "width:100%" }))));
   m.append(el("h1", {}, "Your specification is ready"),
-    el("p", { class: "lead" }, `Now ${t.name} builds it. Follow these steps exactly. It usually takes 1–3 hours, mostly waiting for ${t.name}.`));
+    el("p", { class: "lead" }, `Now ${t.name} builds it. Follow these steps exactly. ${buildTime(a)}`));
   const tabs = el("div", { class: "tabs", role: "group", "aria-label": "Coding tool" });
   for (const [id, tt] of Object.entries(TOOLS)) tabs.append(el("button", { type: "button", "aria-pressed": String(a.tool === id), on: { click: () => { a.tool = id; save(); render(); } } }, tt.name));
   m.append(el("p", { class: "muted small" }, "Instructions for:"), tabs);
