@@ -281,7 +281,11 @@ function applyDefault(q) {
 
 /* ============ Rendering ============ */
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 3500); }
-function go(at) { S.at = at; save(); render(); window.scrollTo(0, 0); const h = document.querySelector("main h1, main .q-title"); if (h) { h.tabIndex = -1; h.focus(); } }
+function show(at) { S.at = at; save(); render(); window.scrollTo(0, 0); const h = document.querySelector("main h1, main .q-title"); if (h) { h.tabIndex = -1; h.focus(); } }
+// Every screen is a browser history entry, so the browser's Back and Forward buttons work.
+function go(at) { if (S.at !== at) history.pushState({ at }, "", "#" + at); show(at); }
+const validScreen = at => at === "start" || at === "review" || at === "result" || Q.some(q => q.id === at);
+window.addEventListener("popstate", e => { const at = (e.state && e.state.at) || location.hash.slice(1) || "start"; show(validScreen(at) ? at : "start"); });
 function render() {
   const m = $("main"); m.textContent = "";
   $("restart").hidden = S.at === "start";
@@ -596,7 +600,9 @@ function renderResult(m) {
 }
 
 /* ============ Start ============ */
-$("restart").addEventListener("click", () => { if (confirm("Start over? Your answers on this device will be cleared.")) { S = blank(); save(); render(); } });
+$("restart").addEventListener("click", () => { if (confirm("Start over? Your answers on this device will be cleared.")) { S = blank(); go("start"); } });
+{ const h = location.hash.slice(1); if (h && validScreen(h)) S.at = h; }
+history.replaceState({ at: S.at }, "", "#" + S.at);
 save(); render();
 </script>
 </body>
