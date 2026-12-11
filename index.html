@@ -83,6 +83,11 @@
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: var(--r); }
   footer { max-width: 42rem; margin: 0 auto; padding: 16px 24px 32px; font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line); }
   footer a { color: var(--accent); }
+  .gh { color: var(--muted); display: inline-flex; padding: 6px; border-radius: var(--r); }
+  .gh:hover { color: var(--ink); background: var(--sunk); }
+  .hero { text-align: center; padding-top: 6vh; }
+  .hero .lead { max-width: 34rem; margin: 0 auto 8px; }
+  .hero .actions { justify-content: center; flex-direction: column; gap: 14px; }
   @media (max-width: 600px) { body { font-size: 16px; } main { padding: 20px 16px 48px; } .q-title { font-size: 1.35rem; } h1 { font-size: 1.6rem; } }
 </style>
 </head>
@@ -91,10 +96,10 @@
   <span class="brand">Agent Blueprint</span>
   <span class="saved" id="saved" role="status"></span>
   <button type="button" class="link" id="restart" hidden>Start over</button>
+  <a class="gh" href="https://github.com/plurworldwide/agent-blueprint" target="_blank" rel="noopener" aria-label="Agent Blueprint on GitHub" title="View on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
 </header>
 <main id="main" tabindex="-1"></main>
-<footer>Agent Blueprint turns your answers into a specification that Claude Code, Codex or Grok Build can build from.
-  It never sees your computer or your accounts. · <a href="https://github.com/plurworldwide/agent-blueprint#readme">About</a></footer>
+<footer>Agent Blueprint turns your answers into a specification that Claude Code, Codex or Grok Build can build from.</footer>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -296,17 +301,14 @@ function render() {
 }
 
 function renderStart(m) {
-  m.append(el("h1", {}, "Design your AI agent, one question at a time"),
-    el("p", { class: "lead" }, "Answer about 25 short questions. At the end you get a complete specification, and simple steps to paste it into Claude Code, Codex or Grok Build, which then build the AI agent for you."),
-    el("ul", {}, el("li", {}, "One question per screen, each with an example answer."),
-      el("li", {}, "About 15 minutes. Your answers are saved on this device, so you can stop and come back."),
-      el("li", {}, "No technical knowledge needed.")),
-    el("p", { class: "muted small" }, "Every question shows the same example: a Customer Email Assistant that answers emails for a small online shop."),
+  const started = Object.keys(A()).length > 0;
+  m.append(el("div", { class: "hero" },
+    el("h1", {}, "Design an AI agent you can actually build"),
+    el("p", { class: "lead" }, "Answer a few guided questions about the job, the tools it needs and the decisions it can make. You\u2019ll get a clear plan and step-by-step prompts to use with Claude Code, Codex or Grok Build."),
     el("div", { class: "actions" },
-      el("button", { type: "button", class: "primary", on: { click: () => { if (!Object.keys(A()).length) S.answers = {}; go(firstQ()); } } },
-        Object.keys(A()).length ? "Continue where I left off" : "Start"),
-      el("button", { type: "button", on: { click: () => { S.answers = JSON.parse(JSON.stringify(EX)); go("review"); toast("Example loaded. Change anything you like."); } } },
-        "See the finished example")));
+      el("button", { type: "button", class: "primary", on: { click: () => go(firstQ()) } }, started ? "Continue where I left off" : "Start"),
+      el("button", { type: "button", class: "link", on: { click: () => { S.answers = JSON.parse(JSON.stringify(EX)); go("review"); toast("Example loaded. Change anything you like."); } } },
+        "See a finished example"))));
 }
 function firstQ() { const v = visible(); const a = A(); const next = v.find(q => !answered(q, a)); return next ? next.id : v[0].id; }
 function answered(q, a) {
