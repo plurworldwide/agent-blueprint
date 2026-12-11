@@ -57,6 +57,7 @@
   /* question */
   .q-title { font-size: var(--t-lg); line-height: 1.25; letter-spacing: -.01em; margin: 0 0 var(--s2); text-wrap: balance; }
   .help { color: var(--muted); margin-bottom: var(--s4); }
+  .new-spec { margin-top: var(--s4); text-align: right; font-size: var(--t-sm); }
   .err { color: var(--err); font-weight: 600; font-size: var(--t-sm); margin: var(--s3) 0 0; }
   .example { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 12px 14px; border-radius: 0 var(--r) var(--r) 0;
     margin-top: 16px; font-size: .95rem; }
@@ -425,6 +426,12 @@ function renderInput(body, q, a) {
   }
 }
 
+/* ============ New spec ============ */
+function newSpec() {
+  if (!confirm("Start a new spec? Your current answers will be cleared. Download your SPEC.md first if you want to keep it.")) return;
+  S = blank(); go(firstQ());
+}
+
 /* ============ Review ============ */
 function answerText(q, a) {
   const v = a[q.id];
@@ -450,6 +457,7 @@ function renderReview(m) {
   }
   m.append(el("div", { class: "actions" }, el("button", { type: "button", on: { click: () => go(vis[vis.length - 1].id) } }, "Back"), el("span", { class: "spacer" }),
     el("button", { type: "button", class: "primary", on: { click: () => go("result") } }, "Create my specification")));
+  m.append(el("p", { class: "new-spec" }, el("button", { type: "button", class: "link", on: { click: newSpec } }, "Start a new spec instead")));
 }
 
 /* ============ The specification ============ */
@@ -609,7 +617,8 @@ function renderResult(m) {
       el("li", {}, el("b", {}, "After each phase, try the check it gives you. "), "If it works, type ", el("code", {}, "next"), ". If not, paste what you saw and type ", el("code", {}, "fix this first"), "."),
       el("li", {}, el("b", {}, "At the end, "), "type ", el("code", {}, "run all the tests in SPEC.md section 8 and tell me the results"), ".")));
 
-  m.append(el("div", { class: "actions" }, el("button", { type: "button", on: { click: () => go("review") } }, "Change my answers")));
+  m.append(el("div", { class: "actions" }, el("button", { type: "button", on: { click: () => go("review") } }, "Change my answers"), el("span", { class: "spacer" }),
+    el("button", { type: "button", class: "primary", on: { click: newSpec } }, "Create a new spec")));
 }
 
 /* ============ Start ============ */
