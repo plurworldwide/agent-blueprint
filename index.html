@@ -55,7 +55,6 @@
   .bar > div { height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
 
   /* question */
-  .section-name { font-size: var(--t-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 4px; }
   .q-title { font-size: var(--t-lg); line-height: 1.25; letter-spacing: -.01em; margin: 0 0 var(--s2); text-wrap: balance; }
   .help { color: var(--muted); margin-bottom: var(--s4); }
   .err { color: var(--err); font-weight: 600; font-size: var(--t-sm); margin: var(--s3) 0 0; }
@@ -332,7 +331,7 @@ function renderQuestion(m, id) {
     el("div", { class: "progress-top" }, el("span", {}, `Question ${idx + 1} of ${vis.length}`), el("span", {}, `About ${mins} min left`)),
     el("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(vis.length), "aria-valuenow": String(idx),
       "aria-label": `Question ${idx + 1} of ${vis.length}` }, el("div", { style: `width:${Math.round(idx / vis.length * 100)}%` }))));
-  m.append(el("p", { class: "section-name" }, q.section), el("h1", { class: "q-title", id: "qt" }, q.title), el("p", { class: "help", id: "qh" }, q.help));
+  m.append(el("h1", { class: "q-title", id: "qt" }, q.title), el("p", { class: "help", id: "qh" }, q.help));
   const body = el("div", {}); m.append(body);
   const err = el("p", { class: "err", id: "qerr", role: "alert", hidden: true }, "Please answer this question to continue.");
   renderInput(body, q, a);
@@ -371,7 +370,6 @@ function renderInput(body, q, a) {
     inp.addEventListener("input", () => { a[q.id] = inp.value; onChange(); });
     if (q.kind === "text") inp.addEventListener("keydown", e => { if (e.key === "Enter") nextFrom(q); });
     body.append(inp);
-    if (q.kind === "lines") body.append(el("p", { class: "muted small" }, "One per line."));
     setTimeout(() => inp.focus({ preventScroll: true }), 0);
   } else if (q.kind === "choice") {
     const rec = q.defaultFor ? q.defaultFor(a) : null;
@@ -436,7 +434,7 @@ function renderReview(m) {
   let section = "";
   let group;
   for (const q of vis) {
-    if (q.section !== section) { section = q.section; group = el("div", { class: "review-group" }, el("h2", {}, section)); m.append(group); }
+    if (!group) { group = el("div", { class: "review-group" }); m.append(group); }
     group.append(el("div", { class: "review-item" }, el("span", { class: "q" }, q.title), el("span", { class: "a" }, answerText(q, a)),
       el("button", { type: "button", class: "link", "aria-label": `Change: ${q.title}`, on: { click: () => go(q.id) } }, "Change")));
   }
