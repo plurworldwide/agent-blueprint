@@ -577,7 +577,7 @@ function renderResult(m) {
   for (const [id, tt] of Object.entries(TOOLS)) tabs.append(el("button", { type: "button", "aria-pressed": String(a.tool === id), on: { click: () => { a.tool = id; save(); render(); } } }, tt.name));
   m.append(el("p", { class: "muted small" }, "Instructions for:"), tabs);
 
-  m.append(el("h2", {}, "The recommended way: step by step"),
+  m.append(el("h2", {}, "How to build it"),
     el("p", {}, `${t.name} builds one part at a time and checks it before the next, so mistakes are caught early.`),
     el("ol", { class: "steps" },
       el("li", {}, el("b", {}, "Make a new, empty folder "), "on your computer for this project. Give it a short name, like ", el("code", {}, (a.name || "my-agent").toLowerCase().replace(/[^a-z0-9]+/g, "-")), "."),
@@ -590,14 +590,6 @@ function renderResult(m) {
       el("li", {}, el("b", {}, "After each phase, try the check it gives you. "), "If it works, type ", el("code", {}, "next"), ". If not, paste what you saw and type ", el("code", {}, "fix this first"), "."),
       el("li", {}, el("b", {}, "At the end, "), "type ", el("code", {}, "run all the tests in SPEC.md section 8 and tell me the results"), ".")));
 
-  const lazy = el("details", { class: "choice-box" }, el("summary", {}, el("b", {}, "The fast way: one big prompt (riskier)")),
-    el("p", {}, `${t.name} builds everything in one go and only stops to show its plan. It's faster, but if it makes a mistake early, the mistake can spread into everything after it, and you only find out at the end.`),
-    copyBtn("Copy the one big prompt", () => onePrompt(a)), el("pre", { class: "code" }, onePrompt(a)));
-  m.append(lazy);
-
-  const sp = el("details", { class: "choice-box" }, el("summary", {}, el("b", {}, "Read the full specification")), el("pre", { class: "code" }, spec),
-    el("div", { class: "actions" }, copyBtn("Copy the specification", () => spec), el("button", { type: "button", on: { click: () => download(t.file, brief(a)) } }, `Download ${t.file}`)));
-  m.append(sp);
   m.append(el("div", { class: "actions" }, el("button", { type: "button", on: { click: () => go("review") } }, "Change my answers")));
 }
 
