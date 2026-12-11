@@ -261,7 +261,7 @@ const Q = [
 
   { id: "risks", section: "What could go wrong", kind: "multi", title: "What could go wrong?", help: "We ticked the usual risks for this kind of AI agent. Each one gets a safeguard in the spec.",
     optionsFor: () => Object.entries(RISKS).map(([v, [l]]) => [v, l, ""]), defaultFor: a => TYPE_RISKS[a.type] || [] },
-  { id: "risksOther", section: "What could go wrong", kind: "long", title: "Anything else that worries you?", help: "Optional.", optional: true },
+  { id: "risksOther", section: "What could go wrong", kind: "long", title: "Anything else that worries you?", help: "", optional: true },
   { id: "tests", section: "What could go wrong", kind: "long", title: "How should it be tested before you rely on it?", help: "What would convince you it works?" },
 
   { id: "tool", section: "Building it", kind: "choice", title: "Which coding tool will build it?", help: "You'll get instructions for this tool at the end.",
@@ -287,7 +287,9 @@ const A = () => S.answers;
 const visible = () => Q.filter(q => !q.when || q.when(A()));
 function applyDefault(q) {
   const a = A();
-  if (a[q.id] === undefined && q.defaultFor) a[q.id] = q.defaultFor(a);
+  if (!q.defaultFor) return;
+  const untouchedEmpty = Array.isArray(a[q.id]) && !a[q.id].length && !(a._touched || {})[q.id];
+  if (a[q.id] === undefined || untouchedEmpty) a[q.id] = q.defaultFor(a);
 }
 
 /* ============ Rendering ============ */
@@ -331,7 +333,7 @@ function renderQuestion(m, id) {
     el("div", { class: "progress-top" }, el("span", {}, `Question ${idx + 1} of ${vis.length}`), el("span", {}, `About ${mins} min left`)),
     el("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(vis.length), "aria-valuenow": String(idx),
       "aria-label": `Question ${idx + 1} of ${vis.length}` }, el("div", { style: `width:${Math.round(idx / vis.length * 100)}%` }))));
-  m.append(el("h1", { class: "q-title", id: "qt" }, q.title), el("p", { class: "help", id: "qh" }, q.help));
+  m.append(el("h1", { class: "q-title", id: "qt" }, q.title), q.help ? el("p", { class: "help", id: "qh" }, q.help) : null);
   const body = el("div", {}); m.append(body);
   const err = el("p", { class: "err", id: "qerr", role: "alert", hidden: true }, "Please answer this question to continue.");
   renderInput(body, q, a);
@@ -389,7 +391,7 @@ function renderInput(body, q, a) {
     const g = el("div", { class: "cards", role: "group", "aria-labelledby": "qt" });
     for (const [v, label, desc] of opts) {
       const i = el("input", { type: "checkbox", value: v }); i.checked = a[q.id].includes(v);
-      i.addEventListener("change", () => { const set = new Set(a[q.id]); i.checked ? set.add(v) : set.delete(v); a[q.id] = [...set]; onChange(); });
+      i.addEventListener("change", () => { a._touched = Object.assign(a._touched || {}, { [q.id]: true }); const set = new Set(a[q.id]); i.checked ? set.add(v) : set.delete(v); a[q.id] = [...set]; onChange(); });
       g.append(el("label", { class: "card" }, i, el("span", {}, el("b", {}, label), desc ? el("span", { class: "d" }, desc) : null)));
     }
     body.append(g);
