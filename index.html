@@ -282,7 +282,7 @@ function load() { try { return JSON.parse(localStorage.getItem(KEY)) || blank();
 let saveOk = true;
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); saveOk = true; } catch (e) { saveOk = false; }
-  $("saved").textContent = saveOk ? "Saved on this device" : "Can't save in this browser";
+  $("saved").textContent = saveOk ? "" : "Can't save in this browser";
 }
 const A = () => S.answers;
 const visible = () => Q.filter(q => !q.when || q.when(A()));
