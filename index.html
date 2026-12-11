@@ -115,12 +115,12 @@ const lines = s => String(s || "").split("\n").map(x => x.trim()).filter(Boolean
 const TYPES = {
   research: { label: "Researcher", desc: "Finds and reads information, then writes or updates a document for you." },
   watcher:  { label: "Watcher", desc: "Keeps an eye on something and alerts you when it changes." },
-  service:  { label: "Service helper", desc: "Handles requests from customers or colleagues and takes actions, like refunds." },
+  service:  { label: "Service agent", desc: "Handles requests from customers or colleagues and takes actions, like refunds." },
   backoffice: { label: "Back-office worker", desc: "Works through a pile of cases, like invoices or applications, and flags exceptions." },
   assistant: { label: "Personal assistant", desc: "Works in your own email, calendar or files and does tasks for you." },
   chat:     { label: "Chat assistant", desc: "Answers people's questions in a chat, in real time." },
   analyst:  { label: "Data analyst", desc: "Turns data into numbers, charts and explanations." },
-  team:     { label: "Team of helpers", desc: "Several specialist helpers that hand work to each other, with one in charge." }
+  team:     { label: "Team of agents", desc: "Several specialist agents that hand work to each other, with one in charge." }
 };
 const ACTION_KINDS = {
   read: "Only looks things up",
@@ -139,7 +139,7 @@ const RISKS = {
   privacy: ["Leaks private information", "Personal data stays where it is; it is never copied into outputs or sent elsewhere."],
   wrongaction: ["Takes the wrong action", "Risky actions wait for a person's OK; every action is logged."],
   noise: ["Sends too many alerts", "Only real changes trigger an alert; small changes are grouped into a digest."],
-  handoff: ["Helpers pass on the wrong information", "Helpers hand work to each other in a fixed format that is checked before use."]
+  handoff: ["Agents pass on the wrong information", "Agents hand work to each other in a fixed format that is checked before use."]
 };
 const TYPE_RISKS = {
   research: ["madeup", "stale", "tricked", "silent", "runaway"], watcher: ["silent", "noise", "stale", "tricked"],
@@ -190,8 +190,8 @@ const EX = {
 /* ============ The questions ============ */
 // kind: text | long | lines | choice | multi | actions ; when(a) decides if the question is shown
 const Q = [
-  { id: "name", section: "The job", kind: "text", title: "Give your helper a name.", help: "Short is fine. You can change it later." },
-  { id: "type", section: "The job", kind: "choice", title: "What kind of helper is it?", help: "Pick the closest. It changes which questions come next.",
+  { id: "name", section: "The job", kind: "text", title: "Give your AI agent a name.", help: "Short is fine. You can change it later." },
+  { id: "type", section: "The job", kind: "choice", title: "What kind of AI agent is it?", help: "Pick the closest. It changes which questions come next.",
     options: Object.entries(TYPES).map(([v, t]) => [v, t.label, t.desc]) },
   { id: "job", section: "The job", kind: "long", title: "What should it do?", help: "Describe the job in 2–3 sentences, as you would to a new colleague." },
   { id: "users", section: "The job", kind: "text", title: "Who is it for?", help: "The people who use the results." },
@@ -229,7 +229,7 @@ const Q = [
     options: [["file", "A file in my project folder", ""], ["email", "An email to me", ""], ["chat", "A chat message (for example Slack or Teams)", ""],
       ["system", "Into another system", "Like a helpdesk, CRM or database."], ["reply", "Straight back to the person who asked", ""]] },
   { id: "notify", section: "What it delivers", kind: "choice", title: "Should it tell you when it has run?", help: "So you know it's working.",
-    options: [["always", "Yes, after every run", ""], ["changes", "Yes, but say “nothing new” when nothing changed", "Recommended for scheduled helpers."],
+    options: [["always", "Yes, after every run", ""], ["changes", "Yes, but say “nothing new” when nothing changed", "Recommended for scheduled agents."],
       ["no", "No", ""]], when: a => a.trigger !== "chat" },
 
   { id: "actions", section: "What it can do", kind: "actions", title: "What actions can it take?", help: "List each thing it can do. Say what kind of action it is." },
@@ -237,7 +237,7 @@ const Q = [
     when: a => (a.actions || []).some(x => x.name && RISKY(x.kind)),
     optionsFor: a => (a.actions || []).filter(x => x.name).map(x => [x.name, x.name, ACTION_KINDS[x.kind]]),
     defaultFor: a => (a.actions || []).filter(x => x.name && RISKY(x.kind)).map(x => x.name) },
-  { id: "team", section: "What it can do", kind: "lines", title: "Which helpers are on the team?", help: "One per line: name, then what it does. Say which one decides at the end.",
+  { id: "team", section: "What it can do", kind: "lines", title: "Which agents are on the team?", help: "One per line: name, then what it does. Say which one decides at the end.",
     when: a => a.type === "team", example: "Coordinator: splits the work and makes the final recommendation\nIncome checker: reviews income stability\nRisk checker: reviews sector risk" },
   { id: "freedom", section: "How free is it", kind: "choice", title: "How much can it do without asking?", help: "Based on your actions, we recommend one.",
     options: [["suggest", "Only suggests", "A person decides and does everything."],
@@ -247,7 +247,7 @@ const Q = [
   { id: "limits", section: "How free is it", kind: "lines", title: "What limits should it never cross?", help: "Numbers work best: steps, money, messages, time." },
   { id: "never", section: "How free is it", kind: "lines", title: "What must it never do?", help: "One per line." },
 
-  { id: "risks", section: "What could go wrong", kind: "multi", title: "What could go wrong?", help: "We ticked the usual risks for this kind of helper. Each one gets a safeguard in the spec.",
+  { id: "risks", section: "What could go wrong", kind: "multi", title: "What could go wrong?", help: "We ticked the usual risks for this kind of AI agent. Each one gets a safeguard in the spec.",
     optionsFor: () => Object.entries(RISKS).map(([v, [l]]) => [v, l, ""]), defaultFor: a => TYPE_RISKS[a.type] || [] },
   { id: "risksOther", section: "What could go wrong", kind: "long", title: "Anything else that worries you?", help: "Optional.", optional: true },
   { id: "tests", section: "What could go wrong", kind: "long", title: "How should it be tested before you rely on it?", help: "What would convince you it works?" },
@@ -256,7 +256,7 @@ const Q = [
     options: [["claude-code", "Claude Code", "Anthropic's coding tool"], ["codex", "Codex", "OpenAI's coding tool"], ["grok-build", "Grok Build", "xAI's coding tool"]] },
   { id: "build", section: "Building it", kind: "choice", title: "How should it be built?", help: "We recommend one based on your answers.",
     options: [["light", "Light: a skill plus a schedule in your coding tool", "Little code. Best for personal research, watchers and reports."],
-      ["app", "Full app: a program built with an agent SDK", "More work. Best for customer-facing, high-volume or money-moving helpers."]],
+      ["app", "Full app: a program built with an agent SDK", "More work. Best for customer-facing, high-volume or money-moving agents."]],
     defaultFor: a => ["research", "watcher", "analyst", "assistant"].includes(a.type) ? "light" : "app" }
 ];
 const SECONDS_PER_Q = 40;
@@ -291,8 +291,8 @@ function render() {
 }
 
 function renderStart(m) {
-  m.append(el("h1", {}, "Design your AI helper, one question at a time"),
-    el("p", { class: "lead" }, "Answer about 25 short questions. At the end you get a complete specification, and simple steps to paste it into Claude Code, Codex or Grok Build, which then build the helper for you."),
+  m.append(el("h1", {}, "Design your AI agent, one question at a time"),
+    el("p", { class: "lead" }, "Answer about 25 short questions. At the end you get a complete specification, and simple steps to paste it into Claude Code, Codex or Grok Build, which then build the AI agent for you."),
     el("ul", {}, el("li", {}, "One question per screen, each with an example answer."),
       el("li", {}, "About 15 minutes. Your answers are saved on this device, so you can stop and come back."),
       el("li", {}, "No technical knowledge needed.")),
@@ -477,9 +477,9 @@ function buildSpec(a) {
     "GO-LIVE.md exists and nothing real was connected without my OK."]);
 
   const L = [];
-  L.push(`# ${a.name || "My AI helper"}: specification`, "", `_Created with Agent Blueprint on ${new Date().toISOString().slice(0, 10)}. Build with ${t.name}._`, "");
+  L.push(`# ${a.name || "My AI agent"}: specification`, "", `_Created with Agent Blueprint on ${new Date().toISOString().slice(0, 10)}. Build with ${t.name}._`, "");
   L.push("## 1. The job", `**What it does:** ${md(a.job)}`, "", `**Who it's for:** ${md(a.users)}`, "", `**How it's done today:** ${md(a.today)}`, "",
-    `**Success looks like:** ${md(a.success)}`, "", `**Kind of helper:** ${(TYPES[a.type] || {}).label || "_ask me_"}: ${(TYPES[a.type] || {}).desc || ""}`, "");
+    `**Success looks like:** ${md(a.success)}`, "", `**Kind of AI agent:** ${(TYPES[a.type] || {}).label || "_ask me_"}: ${(TYPES[a.type] || {}).desc || ""}`, "");
   if (a.type === "team") L.push("**The team:**", bullets(lines(a.team)), "");
   L.push("## 2. How it runs", trig, "");
   L.push("## 3. What it works with", "**Sources and inputs:**", bullets(lines(a.sources)), "");
@@ -516,13 +516,13 @@ function buildSpec(a) {
 }
 function brief(a) {
   const t = TOOLS[a.tool] || TOOLS["claude-code"];
-  return [`# ${a.name || "My AI helper"}`, "", `The full specification is in SPEC.md. Read it before every task.`, "",
+  return [`# ${a.name || "My AI agent"}`, "", `The full specification is in SPEC.md. Read it before every task.`, "",
     "## Working rules", "- Build one phase from SPEC.md section 10 at a time.", "- After each phase, run its check and tell me in plain words how to check it. Wait for me to say “next”.",
     "- Practice versions first. Never connect anything real without my OK.", "- Ask me before adding anything not in SPEC.md."].join("\n");
 }
 function kickoff(a) {
   const t = TOOLS[a.tool] || TOOLS["claude-code"];
-  return `Read SPEC.md in this folder. It describes an AI helper I want you to build.
+  return `Read SPEC.md in this folder. It describes an AI agent I want you to build.
 1. First, ask me any questions about anything unclear or missing in the spec. Keep them short and wait for my answers.
 2. Then create ${t.file} from the brief at the end of my message.
 3. ${t.plan}: list the phases from SPEC.md section 10 and the files you will create, and wait for my OK.
@@ -533,7 +533,7 @@ ${brief(a)}`;
 }
 function onePrompt(a) {
   const t = TOOLS[a.tool] || TOOLS["claude-code"];
-  return `Build the AI helper described in the specification below. First save it as SPEC.md and create ${t.file} from the brief.
+  return `Build the AI agent described in the specification below. First save it as SPEC.md and create ${t.file} from the brief.
 Ask me questions only if something essential is missing. Then ${t.plan.toLowerCase()} and wait for my OK.
 After my OK, build all phases in order. After each phase, run its check yourself and fix anything that fails before continuing.
 At the end, report every phase and every test from section 8 as passed or failed, and tell me how to try it.
@@ -571,7 +571,7 @@ function renderResult(m) {
   m.append(el("h2", {}, "The recommended way: step by step"),
     el("p", {}, `${t.name} builds one part at a time and checks it before the next, so mistakes are caught early.`),
     el("ol", { class: "steps" },
-      el("li", {}, el("b", {}, "Make a new, empty folder "), "on your computer for this project. Give it a short name, like ", el("code", {}, (a.name || "my-helper").toLowerCase().replace(/[^a-z0-9]+/g, "-")), "."),
+      el("li", {}, el("b", {}, "Make a new, empty folder "), "on your computer for this project. Give it a short name, like ", el("code", {}, (a.name || "my-agent").toLowerCase().replace(/[^a-z0-9]+/g, "-")), "."),
       el("li", {}, el("b", {}, "Save your specification into that folder. "), el("button", { type: "button", class: "primary", on: { click: () => download("SPEC.md", spec) } }, "Download SPEC.md"),
         el("p", { class: "muted small" }, "If your browser saves it to Downloads, move it into the new folder.")),
       el("li", {}, el("b", {}, `Open ${t.name} in that folder. `), a.tool === "claude-code" ? "In the Claude desktop app, choose the folder; or open a terminal in the folder and type claude." : `Start ${t.name} with that folder as the project.`),
