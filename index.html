@@ -168,6 +168,7 @@ const EX = {
   today: "We get about 300 emails a day, mostly \u201cwhere is my order?\u201d and \u201cmy parcel never came\u201d. Each one takes about 6 minutes of looking things up and typing, and replies often wait until the next day.",
   success: "At least 90 % of drafts are sent with no or small edits, and customers get an answer within 4 hours.",
   trigger: "event",
+  mode: "react",
   schedule: "",
   event: "A new email arrives in the support inbox.",
   sources: "Our order system (orders, items, totals)\nThe delivery company's tracking\nOur help-center articles: delivery times, returns and refunds\nThe customer's earlier emails",
@@ -178,6 +179,8 @@ const EX = {
   privacy: "Customer names, emails and addresses stay in our systems. Never put them anywhere else, and keep the agent's logs for 30 days only.",
   output: "For each email, one of three things: a reply draft for the team to check and send, a refund request for the team lead to approve, or a hand-over note to a colleague.",
   format: "Every reply draft: a greeting, the answer, the facts it used (order number, latest tracking event) and the help-center article it relied on.",
+  depth: "Short and friendly: 60\u2013150 words per reply, no jargon, one clear next step for the customer.",
+  perfect: "Hi Anna,\n\nThanks for your message, and sorry your parcel is late. I checked order 10482: it left our warehouse on 3 March, and the delivery company scanned it in Leipzig yesterday. They expect to deliver it on Friday.\n\nIf it hasn't arrived by Monday, just reply to this email and we'll send a new one or refund you, whichever you prefer.\n\nBest wishes,\nThe Shop team",
   destination: "system",
   notify: "always",
   actions: [
@@ -217,6 +220,11 @@ const Q = [
       ["queue", "It works through a list", "It picks up cases from a queue, one after another."],
       ["chat", "People chat with it", "It answers whenever someone writes to it."]],
     defaultFor: a => ({ research: "schedule", watcher: "schedule", service: "event", backoffice: "queue", assistant: "ask", chat: "chat", analyst: "schedule", team: "ask" })[a.type] },
+  { id: "mode", section: "How it runs", kind: "choice", title: "How does its work build up over time?", help: "This decides what it does first.",
+    options: [["react", "It handles each new case or request on its own", "Like answering emails or checking invoices."],
+      ["build", "It builds one complete result first, then keeps it up to date", "Like a handbook, a knowledge base or a full report."],
+      ["watch", "It watches for changes and reports them", "Like price alerts or news about a competitor."]],
+    defaultFor: a => ({ research: "build", watcher: "watch", analyst: "build" })[a.type] || "react" },
   { id: "schedule", section: "How it runs", kind: "text", title: "When should it run?", help: "Days and times.", when: a => a.trigger === "schedule", example: "Every weekday at 8:00." },
   { id: "event", section: "How it runs", kind: "text", title: "What should start it?", help: "The thing that happens.", when: a => a.trigger === "event",
     example: "A new customer email arrives in the support inbox." },
@@ -237,6 +245,8 @@ const Q = [
 
   { id: "output", section: "What it delivers", kind: "long", title: "What does it produce?", help: "The thing you get at the end." },
   { id: "format", section: "What it delivers", kind: "long", title: "What should each result look like?", help: "A short template or the parts it must always include." },
+  { id: "depth", section: "What it delivers", kind: "long", title: "How detailed should each result be?", help: "Length, depth and tone. Say if you want short notes or full explanations." },
+  { id: "perfect", section: "What it delivers", kind: "long", title: "Write or paste one example of a perfect result.", help: "The builder aims for this and tests against it. It's the most useful answer you can give." },
   { id: "destination", section: "What it delivers", kind: "choice", title: "Where should results go?", help: "Where you'll find them.",
     options: [["file", "A file in my project folder", ""], ["email", "An email to me", ""], ["chat", "A chat message (for example Slack or Teams)", ""],
       ["system", "Into another system", "Like a helpdesk, CRM or database."], ["reply", "Straight back to the person who asked", ""]] },
@@ -474,7 +484,9 @@ function buildSpec(a) {
   if (a.sources) phases.push(["Sources and inputs", "Connect the sources as practice copies first (saved pages or files). Apply the trust order in section 3.", "It reads the practice sources and shows which source each fact came from."]);
   if (a.memory === "growing") phases.push(["Memory", "Create the record described in section 3, with dates, and keep old versions.", "After two practice runs, the record shows both, with dates, and nothing was lost."]);
   phases.push(["The main job", light ? `Write the job as ${t.skill}, following sections 1, 4 and 6.` : `Build the agent loop with ${t.engine}, following sections 1, 4 and 6. Cap the number of steps.`,
-    "On a typical practice case it produces the result in the format of section 4."]);
+    "On a typical practice case it produces the result in the format of section 4, as detailed as the example of a perfect result."]);
+  if (a.mode === "build") phases.push(["First complete version", "Show me the first two parts of the result and wait for my OK on depth and style. Then build the whole result, batch by batch, until nothing is missing. Tell me the estimated cost and time before you start.",
+    "Every part listed in section 4 exists in full; none is only a title or a word."]);
   phases.push(["Rules enforced in code", "Enforce the limits, the never-do list and the approvals of sections 5–6 in code or tool settings, not only in instructions. Check there is no other way to do a blocked action.",
     "Trying to break each limit is blocked and logged; approvals are asked for every time."]);
   if (risks.length) phases.push(["Failure drills", "For each risk in section 7, create a practice case that triggers it and show the safeguard working.", "Each risk has a drill, and each drill passes."]);
@@ -490,12 +502,15 @@ function buildSpec(a) {
   L.push("## 1. The job", `**What it does:** ${md(a.job)}`, "", `**Who it's for:** ${md(a.users)}`, "", `**How it's done today:** ${md(a.today)}`, "",
     `**Success looks like:** ${md(a.success)}`, "", `**Kind of AI agent:** ${(TYPES[a.type] || {}).label || "_ask me_"}: ${(TYPES[a.type] || {}).desc || ""}`, "");
   if (a.type === "team") L.push("**The team:**", bullets(lines(a.team)), "");
-  L.push("## 2. How it runs", trig, "");
+  L.push("## 2. How it runs", trig, "", ({ react: "**Over time:** it handles each new case on its own.",
+    build: "**Over time:** it first builds the complete result described in section 4, in full, before any regular updates. After that, each run keeps it up to date and improves it. Updates never replace substance with news.",
+    watch: "**Over time:** it watches for changes and reports only what changed." })[a.mode] || "", "");
   L.push("## 3. What it works with", "**Sources and inputs:**", bullets(lines(a.sources)), "");
   if (a.trust) L.push(`**Which to trust most:** ${a.trust}`, "");
   L.push(`**Memory:** ${memory}`, "");
   L.push(`**Personal or confidential information:** ${({ no: "None.", yes: "Yes.", unsure: "Not sure: treat it as yes." })[a.personal] || "_ask me_"}` + (a.personal !== "no" ? ` Protection: ${md(a.privacy)}` : ""), "");
   L.push("## 4. What it delivers", `**Output:** ${md(a.output)}`, "", `**Format of every result:** ${md(a.format)}`, "",
+    `**How detailed:** ${md(a.depth)}`, "", "**Example of a perfect result** (aim for this; every result is checked against it):", "", "```", md(a.perfect), "```", "",
     `**Where results go:** ${choiceLabel("destination", a)}`, "", a.trigger !== "chat" ? `**Reporting:** ${choiceLabel("notify", a)}` : "", "");
   L.push("## 5. What it can do", "| Action | Kind | Needs a person's OK |", "| --- | --- | --- |",
     ...(acts.length ? acts.map(x => `| ${x.name} | ${ACTION_KINDS[x.kind]} | ${approvals.has(x.name) || (a.freedom === "suggest" && x.kind !== "read") ? "Yes" : "No"} |`) : ["| _none given_ | | |"]), "",
@@ -510,7 +525,9 @@ function buildSpec(a) {
     ...acts.filter(x => approvals.has(x.name)).map(x => `- Trying to \u201c${x.name.toLowerCase()}\u201d stops and waits for my OK; saying no means nothing happens, and it's logged.`),
     ...lines(a.limits).map(l => `- Going past this limit is blocked: ${l}`),
     ...risks.map(r => `- A practice case for "${RISKS[r][0].toLowerCase()}" shows the safeguard working.`),
-    `- Success measure from section 1 is reported after the practice runs.`, "");
+    `- Success measure from section 1 is reported after the practice runs.`,
+    "- A real result is compared side by side with the example of a perfect result in section 4: same structure, same depth, same tone. If it falls short, fix it before continuing.",
+    ...(a.mode === "build" ? ["- Coverage check: every part listed in section 4 has full content, not just a title."] : []), "");
   L.push("## 9. How to build it", light
     ? `**Light build:** ${t.skill}, started by ${a.trigger === "schedule" ? t.schedule : "the trigger in section 2"}. Keep code to the minimum needed for the rules in sections 5–6.`
     : `**Full app:** a small program using ${t.engine}. Actions are tools; approvals and limits are enforced in code (permission settings and checks before each action).`, "");
@@ -520,6 +537,8 @@ function buildSpec(a) {
     "- Ask me about anything unclear in this spec before writing code.",
     "- Use practice versions first. Never connect real accounts, send real messages or move money without my explicit OK.",
     "- Enforce rules in code or tool settings, not only in instructions.",
+    "- Show me a real result early, so I can compare it with what I expect.",
+    "- Don't add limits on length or quantity that I didn't ask for.",
     "- Keep it as simple as the job allows.");
   return L.join("\n");
 }
