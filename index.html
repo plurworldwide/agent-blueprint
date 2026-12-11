@@ -203,7 +203,7 @@ const EX = {
 /* ============ The questions ============ */
 // kind: text | long | lines | choice | multi | actions ; when(a) decides if the question is shown
 const Q = [
-  { id: "name", section: "The job", kind: "text", title: "Give your AI agent a name.", help: "Short is fine. You can change it later.", noExample: true },
+  { id: "name", section: "The job", kind: "text", title: "Give your AI agent a name.", help: "Short is fine. You can change it later." },
   { id: "type", section: "The job", kind: "choice", title: "What kind of AI agent is it?", help: "Pick the closest. It changes which questions come next.",
     options: Object.entries(TYPES).map(([v, t]) => [v, t.label, t.desc]) },
   { id: "job", section: "The job", kind: "long", title: "What should it do?", help: "Describe the job in 2–3 sentences, as you would to a new colleague." },
@@ -337,14 +337,7 @@ function renderQuestion(m, id) {
   const body = el("div", {}); m.append(body);
   renderInput(body, q, a);
   // one example answer, always from the same running example
-  const fromEx = q.noExample ? "" : exampleText(q);
-  const exVal = q.noExample ? "" : (fromEx || q.example);
-  if (exVal) {
-    const ex = el("div", { class: "example" }, el("strong", {}, fromEx ? "Example (Customer Email Assistant)" : "Example"), el("pre", {}, exVal));
-    const useVal = fromEx ? EX[q.id] : (["text", "long", "lines"].includes(q.kind) ? q.example : undefined);
-    if (useVal !== undefined) ex.append(el("button", { type: "button", class: "link", on: { click: () => { a[q.id] = JSON.parse(JSON.stringify(useVal)); save(); render(); } } }, "Use this example"));
-    m.append(ex);
-  }
+
   const next = el("button", { type: "button", class: "primary", id: "next", on: { click: () => nextFrom(q) } }, idx === vis.length - 1 ? "Review my answers" : "Next");
   m.append(el("div", { class: "actions" },
     el("button", { type: "button", on: { click: () => go(idx > 0 ? vis[idx - 1].id : "start") } }, "Back"), el("span", { class: "spacer" }),
