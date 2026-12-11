@@ -7,7 +7,7 @@
 <style>
   :root {
     --bg: #ffffff; --sunk: #f6f6f3; --ink: #1d1d1b; --muted: #5d5d58; --line: #e3e3dd; --line-strong: #c9c9c2;
-    --accent: #2c52c2; --accent-soft: #eef2fc; --accent-ink: #fff; --done: #22633c; --warn: #7d5300; --warn-soft: #fff5e0;
+    --accent: #2c52c2; --accent-soft: #eef2fc; --accent-ink: #fff; --done: #22633c; --warn: #7d5300; --warn-soft: #fff5e0; --err: #b42318;
     --r: 8px;
     /* type scale, ratio 1.25 */
     --t-xs: .8rem; --t-sm: .9rem; --t-base: 1rem; --t-md: 1.25rem; --t-lg: 1.563rem; --t-xl: 1.953rem; --t-hero: clamp(2rem, 1.2rem + 3vw, 3.05rem);
@@ -17,7 +17,7 @@
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #17181a; --sunk: #222327; --ink: #ececea; --muted: #a9a9a3; --line: #34353a; --line-strong: #4b4c53;
-      --accent: #93abff; --accent-soft: #232b45; --accent-ink: #10131c; --done: #74d39c; --warn: #f0c36a; --warn-soft: #332a17; }
+      --accent: #93abff; --accent-soft: #232b45; --accent-ink: #10131c; --done: #74d39c; --warn: #f0c36a; --warn-soft: #332a17; --err: #ff8a80; }
   }
   * { box-sizing: border-box; }
   html { font-size: 17px; }
@@ -58,6 +58,7 @@
   .section-name { font-size: var(--t-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 4px; }
   .q-title { font-size: var(--t-lg); line-height: 1.25; letter-spacing: -.01em; margin: 0 0 var(--s2); text-wrap: balance; }
   .help { color: var(--muted); margin-bottom: var(--s4); }
+  .err { color: var(--err); font-weight: 600; font-size: var(--t-sm); margin: var(--s3) 0 0; }
   .example { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 12px 14px; border-radius: 0 var(--r) var(--r) 0;
     margin-top: 16px; font-size: .95rem; }
   .example strong { display: block; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
@@ -333,6 +334,7 @@ function renderQuestion(m, id) {
       "aria-label": `Question ${idx + 1} of ${vis.length}` }, el("div", { style: `width:${Math.round(idx / vis.length * 100)}%` }))));
   m.append(el("p", { class: "section-name" }, q.section), el("h1", { class: "q-title", id: "qt" }, q.title), el("p", { class: "help", id: "qh" }, q.help));
   const body = el("div", {}); m.append(body);
+  const err = el("p", { class: "err", id: "qerr", role: "alert", hidden: true }, "Please answer this question to continue.");
   renderInput(body, q, a);
   // one example answer, always from the same running example
 
@@ -340,6 +342,7 @@ function renderQuestion(m, id) {
   m.append(el("div", { class: "actions" },
     el("button", { type: "button", on: { click: () => go(idx > 0 ? vis[idx - 1].id : "start") } }, "Back"), el("span", { class: "spacer" }),
     q.optional ? el("button", { type: "button", on: { click: () => { a[q.id] = a[q.id] || ""; nextFrom(q, true); } } }, "Skip") : null, next));
+  m.insertBefore(err, m.querySelector(".actions"));
   updateNext(q);
 }
 function exampleText(q) {
@@ -349,9 +352,12 @@ function exampleText(q) {
   if (q.kind === "actions") return v.map(x => `${x.name}: ${x.does} (${ACTION_KINDS[x.kind]})`).join("\n");
   return v;
 }
-function updateNext(q) { const n = $("next"); if (n) n.disabled = !q.optional && !answered(q, A()); }
+function updateNext(q) { const e = $("qerr"); if (e && (q.optional || answered(q, A()))) e.hidden = true; }
 function nextFrom(q, skip) {
-  if (!skip && !q.optional && !answered(q, A())) return;
+  if (!skip && !q.optional && !answered(q, A())) {
+    const e = $("qerr"); if (e) { e.hidden = false; const f = document.querySelector("main input, main textarea"); if (f) f.focus(); }
+    return;
+  }
   const vis = visible(), idx = vis.findIndex(x => x.id === q.id);
   go(idx < vis.length - 1 ? vis[idx + 1].id : "review");
 }
