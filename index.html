@@ -181,13 +181,13 @@ const EX = {
   destination: "system",
   notify: "always",
   actions: [
-    { name: "get_order", does: "Looks up an order: items, total, status", kind: "read" },
-    { name: "check_tracking", does: "Asks the delivery company where the parcel is", kind: "read" },
-    { name: "save_draft_reply", does: "Saves a reply draft in the helpdesk for the team to check and send", kind: "write" },
-    { name: "hand_over", does: "Passes the email to a colleague with a short note", kind: "write" },
-    { name: "issue_refund", does: "Pays money back to the customer's card", kind: "spend" }
+    { name: "Look up the order", does: "Look up the order", kind: "read" },
+    { name: "Check where the parcel is", does: "Check where the parcel is", kind: "read" },
+    { name: "Write a reply draft for the team", does: "Write a reply draft for the team", kind: "write" },
+    { name: "Pass the email to a colleague", does: "Pass the email to a colleague", kind: "write" },
+    { name: "Refund the customer", does: "Refund the customer", kind: "spend" }
   ],
-  approvals: ["issue_refund"],
+  approvals: ["Refund the customer"],
   freedom: "approve",
   limits: "At most 150 EUR per refund, and never more than the order total\nAt most 1000 EUR of refunds per day\nAt most 15 steps per email",
   never: "Send an email to a customer itself (the team sends)\nChange a customer's address or payment details\nPromise a delivery date the delivery company hasn't given\nAnswer questions that aren't about orders, delivery or returns",
@@ -244,7 +244,7 @@ const Q = [
     options: [["always", "Yes, after every run", ""], ["changes", "Yes, but say “nothing new” when nothing changed", "Recommended for scheduled agents."],
       ["no", "No", ""]], when: a => a.trigger !== "chat" },
 
-  { id: "actions", section: "What it can do", kind: "actions", title: "What actions can it take?", help: "List each thing it can do. Say what kind of action it is." },
+  { id: "actions", section: "What it can do", kind: "actions", title: "What can it do?", help: "Describe each action in a few plain words, like \u201cCheck where the parcel is\u201d. Then pick what kind it is." },
   { id: "approvals", section: "What it can do", kind: "multi", title: "Which actions need your OK first?", help: "We ticked the risky ones. Untick only if you're sure.",
     when: a => (a.actions || []).some(x => x.name && RISKY(x.kind)),
     optionsFor: a => (a.actions || []).filter(x => x.name).map(x => [x.name, x.name, ACTION_KINDS[x.kind]]),
@@ -348,7 +348,7 @@ function exampleText(q) {
   const v = EX[q.id]; if (v === undefined || v === "") return "";
   if (q.kind === "choice") { const o = (q.options || []).find(x => x[0] === v); return o ? o[1] : v; }
   if (q.kind === "multi") { const opts = q.optionsFor ? q.optionsFor(EX) : []; return v.map(x => (opts.find(o => o[0] === x) || [x, x])[1]).join("\n") || "None"; }
-  if (q.kind === "actions") return v.map(x => `${x.name}: ${x.does} (${ACTION_KINDS[x.kind]})`).join("\n");
+  if (q.kind === "actions") return v.map(x => `${x.name} (${ACTION_KINDS[x.kind].toLowerCase()})`).join("\n");
   return v;
 }
 function updateNext(q) { const e = $("qerr"); if (e && (q.optional || answered(q, A()))) e.hidden = true; }
@@ -399,15 +399,13 @@ function renderInput(body, q, a) {
     const draw = () => {
       list.textContent = "";
       a.actions.forEach((x, i) => {
-        const name = el("input", { type: "text", placeholder: "Short name, e.g. search_sources", "aria-label": `Action ${i + 1} name` }); name.value = x.name;
-        const does = el("input", { type: "text", placeholder: "What it does", "aria-label": `Action ${i + 1}: what it does` }); does.value = x.does;
+        const does = el("input", { type: "text", placeholder: "e.g. Check where the parcel is", "aria-label": `Action ${i + 1}: what it does` }); does.value = x.does || x.name || "";
         const kind = el("select", { "aria-label": `Action ${i + 1}: kind` });
         for (const [v, l] of Object.entries(ACTION_KINDS)) { const o = el("option", { value: v }, l); o.selected = x.kind === v; kind.append(o); }
-        name.addEventListener("input", () => { x.name = name.value.trim().replace(/\s+/g, "_"); onChange(); });
-        does.addEventListener("input", () => { x.does = does.value; onChange(); });
+        does.addEventListener("input", () => { x.does = does.value; x.name = does.value.trim(); a.approvals = undefined; onChange(); });
         kind.addEventListener("change", () => { x.kind = kind.value; a.approvals = undefined; onChange(); });
         const rm = el("button", { type: "button", class: "link", on: { click: () => { a.actions.splice(i, 1); if (!a.actions.length) a.actions.push({ name: "", does: "", kind: "read" }); onChange(); draw(); } } }, "Remove");
-        list.append(el("div", { class: "row" }, el("div", { class: "row-head" }, el("span", {}, `Action ${i + 1}`), rm), name, does, kind));
+        list.append(el("div", { class: "row" }, el("div", { class: "row-head" }, el("span", {}, `Action ${i + 1}`), rm), does, kind));
       });
     };
     draw();
@@ -420,7 +418,7 @@ function answerText(q, a) {
   const v = a[q.id];
   if (q.kind === "choice") { const o = q.options.find(x => x[0] === v); return o ? o[1] : "—"; }
   if (q.kind === "multi") { const opts = q.optionsFor(a); return (v || []).map(x => (opts.find(o => o[0] === x) || [x, x])[1]).join(", ") || "None"; }
-  if (q.kind === "actions") return (v || []).filter(x => x.name).map(x => `${x.name}: ${x.does} (${ACTION_KINDS[x.kind]})`).join("\n") || "—";
+  if (q.kind === "actions") return (v || []).filter(x => x.name).map(x => `${x.name} (${ACTION_KINDS[x.kind].toLowerCase()})`).join("\n") || "—";
   return (v && String(v).trim()) || (q.optional ? "Skipped" : "—");
 }
 function renderReview(m) {
@@ -497,9 +495,9 @@ function buildSpec(a) {
   L.push(`**Personal or confidential information:** ${({ no: "None.", yes: "Yes.", unsure: "Not sure: treat it as yes." })[a.personal] || "_ask me_"}` + (a.personal !== "no" ? ` Protection: ${md(a.privacy)}` : ""), "");
   L.push("## 4. What it delivers", `**Output:** ${md(a.output)}`, "", `**Format of every result:** ${md(a.format)}`, "",
     `**Where results go:** ${choiceLabel("destination", a)}`, "", a.trigger !== "chat" ? `**Reporting:** ${choiceLabel("notify", a)}` : "", "");
-  L.push("## 5. What it can do", "| Action | What it does | Kind | Needs a person's OK |", "| --- | --- | --- | --- |",
-    ...(acts.length ? acts.map(x => `| ${x.name} | ${x.does || ""} | ${ACTION_KINDS[x.kind]} | ${approvals.has(x.name) || (a.freedom === "suggest" && x.kind !== "read") ? "Yes" : "No"} |`) : ["| _none given_ | | | |"]), "",
-    "It has no other tools: no shell, file or web access beyond the actions above.", "");
+  L.push("## 5. What it can do", "| Action | Kind | Needs a person's OK |", "| --- | --- | --- |",
+    ...(acts.length ? acts.map(x => `| ${x.name} | ${ACTION_KINDS[x.kind]} | ${approvals.has(x.name) || (a.freedom === "suggest" && x.kind !== "read") ? "Yes" : "No"} |`) : ["| _none given_ | | |"]), "",
+    "It can do nothing else. The builder turns each action into a tool, chooses short technical names, and gives it no other access.", "");
   L.push("## 6. How free it is", freedom, "", "**Limits it must never cross:**", bullets(lines(a.limits)), "", "**It must never:**", bullets(lines(a.never)), "");
   L.push("## 7. What could go wrong, and the safeguards", ...risks.map(r => `- **${RISKS[r][0]}.** ${RISKS[r][1]}`));
   if (a.risksOther) L.push(`- **Also:** ${a.risksOther} Add a safeguard for it and explain it in the plan.`);
@@ -507,7 +505,7 @@ function buildSpec(a) {
   L.push("");
   L.push("## 8. Tests and acceptance", `**My tests:** ${md(a.tests)}`, "", "**Also required:**",
     "- Every action is tested with practice data before anything real is connected.",
-    ...acts.filter(x => approvals.has(x.name)).map(x => `- Asking to use ${x.name} stops and waits for my OK; saying no means nothing happens, and it's logged.`),
+    ...acts.filter(x => approvals.has(x.name)).map(x => `- Trying to \u201c${x.name.toLowerCase()}\u201d stops and waits for my OK; saying no means nothing happens, and it's logged.`),
     ...lines(a.limits).map(l => `- Going past this limit is blocked: ${l}`),
     ...risks.map(r => `- A practice case for "${RISKS[r][0].toLowerCase()}" shows the safeguard working.`),
     `- Success measure from section 1 is reported after the practice runs.`, "");
